@@ -10,7 +10,7 @@ export const Route = createFileRoute('/auth/sign-in')({
     }
   },
 
-  component() {
+  component: function AuthSignIn() {
     return (
       <>
         <NavBarClient />

@@ -33,7 +33,7 @@ export const Route = createFileRoute('/boards')({
     return loaderData;
   },
 
-  pendingComponent() {
+  pendingComponent: function BoardsPending() {
     const isMobile = useIsMobile();
     return (
       <>
@@ -45,7 +45,7 @@ export const Route = createFileRoute('/boards')({
     );
   },
 
-  component() {
+  component: function BoardsRoute() {
     const { BoardsServer, NavBarServer } = Route.useLoaderData();
     return (
       <>
