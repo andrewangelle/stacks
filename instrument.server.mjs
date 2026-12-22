@@ -8,6 +8,9 @@ if (!sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
     enabled: process.env.NODE_ENV === "production",
-    tracesSampleRate: 1.0
+    tracesSampleRate: 1.0,
+    integrations: sentryDsn ? [
+      Sentry.serveTunnelIntegration()
+    ] : []
   })
 }
