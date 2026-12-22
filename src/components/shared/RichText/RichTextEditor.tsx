@@ -17,6 +17,10 @@ import { COMMAND_PRIORITY_LOW, KEY_ESCAPE_COMMAND } from 'lexical';
 import { useEffect, useState } from 'react';
 import { richTextTheme } from '~/components/shared/RichText/RichText.constants';
 import {
+  $isBlankDocument,
+  toInitialEditorState,
+} from '~/components/shared/RichText/RichText.lexical';
+import {
   RichTextBody,
   RichTextPlaceholder,
   RichTextSurface,
@@ -25,20 +29,16 @@ import {
   richTextNodes,
   richTextTransformers,
 } from '~/components/shared/RichText/RichText.transformers';
-import {
-  $isBlankDocument,
-  toInitialEditorState,
-} from '~/components/shared/RichText/RichText.utils';
 import { RichTextMarkdownPreview } from '~/components/shared/RichText/RichTextMarkdownPreview';
 import { RichTextToolbar } from '~/components/shared/RichText/RichTextToolbar';
 
-type RichTextEditorProps = {
+export type RichTextEditorProps = {
   initialValue?: string;
   placeholder: string;
   ariaLabel: string;
   testId: string;
   autoFocus?: boolean;
-  minHeight?: string;
+  minHeight: string;
   onChange: (value: string) => void;
   onEscape?: () => void;
 };
@@ -49,7 +49,7 @@ export function RichTextEditor({
   ariaLabel,
   testId,
   autoFocus = false,
-  minHeight = '90px',
+  minHeight,
   onChange,
   onEscape,
 }: RichTextEditorProps) {

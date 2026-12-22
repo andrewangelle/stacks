@@ -19,9 +19,9 @@ import {
   SaveDescriptionButton,
   UnsavedChangesBadge,
 } from '~/components/Cards/CardDescription/CardDescription.styled';
+import { LazyRichTextEditor } from '~/components/shared/RichText/LazyRichTextEditor';
 import { isEmptyRichText } from '~/components/shared/RichText/RichText.utils';
 import { RichTextContent } from '~/components/shared/RichText/RichTextContent';
-import { RichTextEditor } from '~/components/shared/RichText/RichTextEditor';
 import {
   useGetCardById,
   useSetDescriptionExpanded,
@@ -139,7 +139,7 @@ export function CardDescription() {
           {isEditing && (
             <>
               <CardDescriptionEditorContainer>
-                <RichTextEditor
+                <LazyRichTextEditor
                   key={editorSession}
                   initialValue={draft ?? description}
                   placeholder={placeHolderText}

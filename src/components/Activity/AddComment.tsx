@@ -9,7 +9,7 @@ import {
   SaveCommentButton,
 } from '~/components/Activity/Activity.styled';
 import { CloseAddCardButton } from '~/components/Lists/List.styled';
-import { RichTextEditor } from '~/components/shared/RichText/RichTextEditor';
+import { LazyRichTextEditor } from '~/components/shared/RichText/LazyRichTextEditor';
 import { useCreateActivity } from '~/db/activity/activity.query';
 import { useGetCardById } from '~/db/cards/cards.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
@@ -55,13 +55,14 @@ export function AddComment() {
         {isEditing && (
           <AddCommentForm onSubmit={(event) => event.preventDefault()}>
             <CommentEditorContainer>
-              <RichTextEditor
+              <LazyRichTextEditor
                 placeholder={placeHolderText}
                 ariaLabel="Write a comment"
                 testId="AddCommentInput"
                 autoFocus
                 minHeight="60px"
                 onChange={setComment}
+                onEscape={closeEditor}
               />
             </CommentEditorContainer>
 
