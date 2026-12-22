@@ -40,10 +40,9 @@ export default defineConfig({
       ],
     },
 
-    // The pg package optionally tries to import pg-native (a native C++ PostgreSQL client), 
-    // and Vite chokes on it because pg-native isn't installed and
-    // Vite can't resolve optional peer deps the same way Node.js can.
-    external: ['@prisma/client', 'pg'],
+    external: [
+      '@prisma/client', 
+    ],
   },
 
   resolve: {
@@ -59,6 +58,11 @@ export default defineConfig({
     },
   },
   plugins: [
+    {
+      name: 'externalize-pg-in-dev',
+      apply: 'serve',
+      config: () => ({ ssr: { external: ['pg'] } }),
+    },
     tanstackStart({
       rsc: {
         enabled: true
@@ -84,7 +88,6 @@ export default defineConfig({
       org: "andrewangelle",
       project: "stacks",
       authToken: process.env.SENTRY_AUTH_TOKEN,
-      tunnelRoute: sentryDsn ? { allowedDsns: [sentryDsn] } : true,
     }),
   ],
 });

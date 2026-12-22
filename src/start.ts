@@ -9,10 +9,12 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === 'serverFn',
 });
 
+const clerkMdlware = clerkMiddleware();
+
 export const startInstance = createStart(() => ({
   requestMiddleware: [
     sentryGlobalRequestMiddleware,
-    clerkMiddleware(),
+    clerkMdlware,
     csrfMiddleware,
   ],
   functionMiddleware: [sentryGlobalFunctionMiddleware],
