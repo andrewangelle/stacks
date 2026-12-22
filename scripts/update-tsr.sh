@@ -8,6 +8,7 @@ pnpm install @tanstack/react-start@latest \
  @tanstack/react-query-devtools@latest \
  @tanstack/react-virtual@latest \
  @sentry/tanstackstart-react@latest \
+ @sentry/server-runtime-injection \
  @netlify/vite-plugin-tanstack-start@latest \
  @clerk/tanstack-react-start@latest \
  @tanstack/react-devtools@latest
