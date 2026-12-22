@@ -607,7 +607,9 @@ test.describe('Card display menu', () => {
     test('renders a Comments toggle under the card', async () => {
       await cardPage.setup('Write docs');
 
-      const menu = cardPage.page.getByTestId('CardDisplayMenuContainer');
+      const menu = cardPage.page.getByTestId(
+        'ToggleCommentsMenuOptionContainer',
+      );
       await expect(menu).toBeVisible();
       await expect(menu.getByTestId('DisplayMenuToggleButton')).toHaveCount(1);
       await expect(cardPage.commentsToggle()).toHaveText('Comments');
@@ -693,7 +695,9 @@ test.describe('Card display menu', () => {
     test('hands the bottom of the screen between the board and card menus', async () => {
       const { board, card } = await cardPage.seedCommentsScenario();
       const boardMenu = cardPage.page.getByTestId('DisplayMenuContainer');
-      const cardMenu = cardPage.page.getByTestId('CardDisplayMenuContainer');
+      const cardMenu = cardPage.page.getByTestId(
+        'ToggleCommentsMenuOptionContainer',
+      );
 
       await cardPage.page.goto(`/board/${board.id}`);
       await expect(boardMenu).toBeVisible();
@@ -803,8 +807,8 @@ test.describe('Card display menu', () => {
       });
 
       const open = await cardPage.driveTransition(
-        { testId: 'CardDisplayMenuContainer', property: 'animation' },
-        { testId: 'CardDisplayMenuContainer', edge: 'top' },
+        { testId: 'ToggleCommentsMenuOptionContainer', property: 'animation' },
+        { testId: 'ToggleCommentsMenuOptionContainer', edge: 'top' },
         () => cardPage.openCardFromBoard('Write docs'),
       );
       cardPage.expectSlide(open, {
@@ -939,7 +943,9 @@ test.describe('Card display menu', () => {
       const { board, card } = await cardPage.seedCommentsScenario();
       await setCommentsVisible(cardPage.request, false);
       const activity = cardPage.page.getByTestId('CardActivityColumn');
-      const cardMenu = cardPage.page.getByTestId('CardDisplayMenuContainer');
+      const cardMenu = cardPage.page.getByTestId(
+        'ToggleCommentsMenuOptionContainer',
+      );
 
       await cardPage.page.goto(`/card/${card.id}`);
       await cardPage.waitForCardModal();

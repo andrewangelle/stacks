@@ -1,9 +1,9 @@
 import type { RefObject } from 'react';
 import { BiCommentDetail } from 'react-icons/bi';
 import {
-  CardDisplayMenuContainer,
   DisplayMenuToggleButton,
   DisplayMenuToggleLabel,
+  ToggleCommentsMenuOptionContainer,
 } from '~/components/DisplayMenu/DisplayMenu.styled';
 import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
 import {
@@ -11,18 +11,25 @@ import {
   useSetCommentsVisible,
 } from '~/db/user/user.query';
 
-type CardDisplayMenuProps = {
+type ToggleCommentsMenuOptionProps = {
   hidden: boolean;
   menuRef: RefObject<HTMLDivElement | null>;
 };
 
-export function CardDisplayMenu({ hidden, menuRef }: CardDisplayMenuProps) {
+export function ToggleCommentsMenuOption({
+  hidden,
+  menuRef,
+}: ToggleCommentsMenuOptionProps) {
   const commentsVisible = useCommentsVisible();
   const setCommentsVisible = useSetCommentsVisible();
   const selected = !commentsVisible;
 
   return (
-    <CardDisplayMenuContainer ref={menuRef} $isMobile={false} $hidden={hidden}>
+    <ToggleCommentsMenuOptionContainer
+      ref={menuRef}
+      $isMobile={false}
+      $hidden={hidden}
+    >
       <Tooltip content={selected ? 'Show comments' : 'Hide comments'}>
         <DisplayMenuToggleButton
           $selected={selected}
@@ -37,6 +44,6 @@ export function CardDisplayMenu({ hidden, menuRef }: CardDisplayMenuProps) {
           </DisplayMenuToggleLabel>
         </DisplayMenuToggleButton>
       </Tooltip>
-    </CardDisplayMenuContainer>
+    </ToggleCommentsMenuOptionContainer>
   );
 }

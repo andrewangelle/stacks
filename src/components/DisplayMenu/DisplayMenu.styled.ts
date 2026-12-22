@@ -119,10 +119,10 @@ export const DisplayMenuSeperator = styled.div.attrs<DataAttributes>({
   height: auto;
 `;
 
-export const CardDisplayMenuContainer = styled(
+export const ToggleCommentsMenuOptionContainer = styled(
   DisplayMenuContainer,
 ).attrs<DataAttributes>({
-  'data-testid': 'CardDisplayMenuContainer',
+  'data-testid': 'ToggleCommentsMenuOptionContainer',
 })`
   pointer-events: auto;
   animation: ${displayMenuSlideUpFrames} 150ms ease-out;

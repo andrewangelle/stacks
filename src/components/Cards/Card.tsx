@@ -29,7 +29,7 @@ import {
   type PointerDownOutsideEvent,
   usePreventModalCloseOnDevToolsEvent,
 } from '~/components/DevTools';
-import { CardDisplayMenu } from '~/components/DisplayMenu/CardDisplayMenu';
+import { ToggleCommentsMenuOption } from '~/components/DisplayMenu/ToggleCommentsMenuOption';
 import { useCommentsVisible } from '~/db/user/user.query';
 import { useCardColumnWidth } from '~/hooks/useCardColumnWidth';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
@@ -204,7 +204,7 @@ export function Card({ variant = 'modal' }: CardProps) {
           </CardModalContent>
 
           {!isMobile && (
-            <CardDisplayMenu
+            <ToggleCommentsMenuOption
               hidden={isClosingCard}
               menuRef={cardDisplayMenuRef}
             />
