@@ -54,7 +54,7 @@ export const Route = createFileRoute('/board/$id')({
     };
   },
 
-  component() {
+  component: function BoardRoute() {
     const { BoardPageServer, NavBarServer, BoardHeaderServer, boardColor } =
       Route.useLoaderData();
     return (

@@ -13,7 +13,7 @@ export const Route = createFileRoute('/board/$id/card/$cardId')({
 
   pendingComponent: CardFallback,
 
-  component() {
+  component: function CardRoute() {
     return (
       <Suspense fallback={<CardFallback />}>
         <Card />

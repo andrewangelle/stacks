@@ -62,7 +62,7 @@ export const Route = createFileRoute('/card/$cardId')({
     };
   },
 
-  component() {
+  component: function CardRoute() {
     const {
       BoardPageServer,
       NavBarServer,
