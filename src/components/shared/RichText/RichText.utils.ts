@@ -1,22 +1,5 @@
-import { $isListNode } from '@lexical/list';
-import {
-  $createHeadingNode,
-  $createQuoteNode,
-  $isHeadingNode,
-  $isQuoteNode,
-} from '@lexical/rich-text';
-import { $dfs } from '@lexical/utils';
-import {
-  $createParagraphNode,
-  $createTextNode,
-  $getRoot,
-  $isDecoratorNode,
-  type LexicalNode,
-} from 'lexical';
 import type { MouseEvent } from 'react';
-import { BLOCK_TYPE_OPTIONS } from '~/components/shared/RichText/RichText.constants';
 import type {
-  BlockType,
   SerializedRichText,
   SerializedRichTextNode,
 } from '~/components/shared/RichText/RichText.types';
@@ -60,17 +43,6 @@ function hasContent(node: SerializedRichTextNode): boolean {
   return (node.children ?? []).some(hasContent);
 }
 
-/** The editor-side counterpart of `isEmptyRichText`, read inside an update. */
-export function $isBlankDocument() {
-  const root = $getRoot();
-
-  if (root.getTextContent().trim() !== '') {
-    return false;
-  }
-
-  return !$dfs(root).some(({ node }) => $isDecoratorNode(node));
-}
-
 const SAFE_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
 /**
@@ -89,60 +61,6 @@ export function toSafeUrl(url: string | undefined) {
   } catch {
     return 'about:blank';
   }
-}
-
-export function toInitialEditorState(value: string) {
-  if (parseRichText(value)) {
-    return value;
-  }
-
-  return () => {
-    const root = $getRoot();
-
-    for (const line of value.split('\n')) {
-      const paragraph = $createParagraphNode();
-
-      if (line !== '') {
-        paragraph.append($createTextNode(line));
-      }
-
-      root.append(paragraph);
-    }
-  };
-}
-
-export function toBlockType(element: LexicalNode): BlockType {
-  if ($isListNode(element)) {
-    return element.getListType() === 'number' ? 'number' : 'bullet';
-  }
-
-  if ($isQuoteNode(element)) {
-    return 'quote';
-  }
-
-  if ($isHeadingNode(element)) {
-    const tag = element.getTag();
-
-    return BLOCK_TYPE_OPTIONS.some((option) => option.value === tag)
-      ? tag
-      : 'paragraph';
-  }
-
-  return 'paragraph';
-}
-
-export function createBlockNode(
-  blockType: Exclude<BlockType, 'bullet' | 'number'>,
-) {
-  if (blockType === 'quote') {
-    return $createQuoteNode();
-  }
-
-  if (blockType === 'paragraph') {
-    return $createParagraphNode();
-  }
-
-  return $createHeadingNode(blockType);
 }
 
 /** Toolbar clicks must not pull focus, or the selection they act on is gone. */

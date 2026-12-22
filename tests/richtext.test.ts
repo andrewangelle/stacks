@@ -180,3 +180,50 @@ test.describe('Rich text markdown', () => {
     await expect(help).toHaveCount(0);
   });
 });
+
+test.describe('Rich text editor loading', () => {
+  test('loads the editor only once a description is being edited', async ({
+    cardPage,
+  }) => {
+    let releaseEditor = () => {};
+    const editorReleased = new Promise<void>((resolve) => {
+      releaseEditor = resolve;
+    });
+    let editorRequests = 0;
+
+    await cardPage.page.route(
+      '**/RichText/RichTextEditor.tsx*',
+      async (route) => {
+        editorRequests += 1;
+        await editorReleased;
+        await route.continue();
+      },
+    );
+
+    await cardPage.setup('Write docs');
+    await cardPage.page.waitForLoadState('networkidle');
+    expect(editorRequests).toBe(0);
+
+    await cardPage.waitForInteractiveTrigger(
+      '[data-testid="RichTextEditorFallback"]',
+      '[data-testid="DescriptionPlaceholder"]',
+    );
+    const fallback = await cardPage.page
+      .getByTestId('RichTextEditorFallback')
+      .boundingBox();
+    await expect(cardPage.page.getByTestId('CardModalContent')).toBeVisible();
+
+    releaseEditor();
+
+    await expect(cardPage.page.getByTestId('DescriptionInput')).toBeFocused();
+    await expect(
+      cardPage.page.getByTestId('RichTextEditorFallback'),
+    ).toHaveCount(0);
+
+    const editor = await cardPage.page
+      .getByTestId('RichTextSurface')
+      .boundingBox();
+    expect(editor?.height).toBeCloseTo(fallback?.height ?? 0, 0);
+    expect(editorRequests).toBe(1);
+  });
+});

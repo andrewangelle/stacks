@@ -5,7 +5,7 @@ import {
   SaveCommentButton,
 } from '~/components/Activity/Activity.styled';
 import { CloseAddCardButton } from '~/components/Lists/List.styled';
-import { RichTextEditor } from '~/components/shared/RichText/RichTextEditor';
+import { LazyRichTextEditor } from '~/components/shared/RichText/LazyRichTextEditor';
 import { useUpdateActivity } from '~/db/activity/activity.query';
 import type { Activity } from '~/generated/prisma/client';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
@@ -36,7 +36,7 @@ export function EditCommentForm({
   return (
     <form onSubmit={saveComment}>
       <CommentEditorContainer>
-        <RichTextEditor
+        <LazyRichTextEditor
           initialValue={content}
           placeholder="Write a comment..."
           ariaLabel="Edit comment"
@@ -44,6 +44,7 @@ export function EditCommentForm({
           autoFocus
           minHeight="60px"
           onChange={setEditedComment}
+          onEscape={() => setIsEditing(false)}
         />
       </CommentEditorContainer>
 

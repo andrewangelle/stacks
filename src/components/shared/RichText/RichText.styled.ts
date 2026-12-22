@@ -159,6 +159,15 @@ export const RichTextSurface = styled.div.attrs<DataAttributes>({
   }
 `;
 
+/** Holds the editor's resting height: its toolbar, padding and borders. */
+export const RichTextEditorFallback = styled(
+  RichTextSurface,
+).attrs<DataAttributes>({
+  'data-testid': 'RichTextEditorFallback',
+})<MinHeightProps>`
+  min-height: calc(${({ $minHeight }) => $minHeight} + 67px);
+`;
+
 export const RichTextToolbarRow = styled.div.attrs<DataAttributes>({
   'data-testid': 'RichTextToolbar',
 })`

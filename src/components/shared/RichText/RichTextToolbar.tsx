@@ -33,6 +33,10 @@ import {
   TEXT_FORMAT_BUTTONS,
 } from '~/components/shared/RichText/RichText.constants';
 import {
+  createBlockNode,
+  toBlockType,
+} from '~/components/shared/RichText/RichText.lexical';
+import {
   RichTextBlockSelectContent,
   RichTextBlockSelectItem,
   RichTextBlockSelectTrigger,
@@ -45,11 +49,7 @@ import {
   RichTextToolbarSpacer,
 } from '~/components/shared/RichText/RichText.styled';
 import type { BlockType } from '~/components/shared/RichText/RichText.types';
-import {
-  createBlockNode,
-  keepSelection,
-  toBlockType,
-} from '~/components/shared/RichText/RichText.utils';
+import { keepSelection } from '~/components/shared/RichText/RichText.utils';
 import { RichTextHelpDialog } from '~/components/shared/RichText/RichTextHelpDialog';
 
 type RichTextToolbarProps = {

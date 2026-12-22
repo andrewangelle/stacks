@@ -64,6 +64,41 @@ test.describe('Activity', () => {
     ).toHaveText('Needs revision');
   });
 
+  test('Escape closes the new comment editor and keeps the card open', async () => {
+    await cardPage.setupActivity();
+    await cardPage.waitForInteractiveTrigger(
+      '[data-testid="AddCommentInput"]',
+      '[data-testid="AddCommentTrigger"]',
+    );
+
+    const input = cardPage.page.getByTestId('AddCommentInput');
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+
+    await expect(input).toHaveCount(0);
+    await expect(cardPage.page.getByTestId('AddCommentTrigger')).toBeVisible();
+    await expect(cardPage.page.getByTestId('CardModalContent')).toBeVisible();
+    expect(cardPage.page.url()).toContain('/card/');
+  });
+
+  test('Escape cancels a comment edit and keeps the card open', async () => {
+    await cardPage.setupActivity();
+    const commentContainer = await cardPage.addComment('Looks good');
+    await commentContainer.getByTestId('EditCommentLink').click();
+
+    const input = commentContainer.getByTestId('AddCommentInput');
+    await expect(input).toBeFocused();
+    await input.fill('Needs revision');
+    await input.press('Escape');
+
+    await expect(input).toHaveCount(0);
+    await expect(
+      commentContainer.getByTestId('ActivityCommentContent'),
+    ).toHaveText('Looks good');
+    await expect(cardPage.page.getByTestId('CardModalContent')).toBeVisible();
+    expect(cardPage.page.url()).toContain('/card/');
+  });
+
   test('deletes a comment in the activity column', async () => {
     await cardPage.setupActivity();
     await cardPage.addComment('Looks good');
