@@ -585,7 +585,7 @@ export class CardPage extends BasePage {
 
   commentsToggle() {
     return this.page
-      .getByTestId('CardDisplayMenuContainer')
+      .getByTestId('ToggleCommentsMenuOptionContainer')
       .getByTestId('DisplayMenuToggleButton');
   }
 
