@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { CompositeComponent } from '@tanstack/react-start/rsc';
 import { Suspense } from 'react';
@@ -19,7 +20,7 @@ export const Route = createFileRoute('/boards')({
       throw redirect({ to: '/auth/sign-in' });
     }
 
-    const boards = context.queryClient.prefetchQuery(boardsQueryOptions);
+    const boards = context.queryClient.query(boardsQueryOptions).catch(noop);
 
     const loaderData = {
       BoardsServer: await getBoardsServer({

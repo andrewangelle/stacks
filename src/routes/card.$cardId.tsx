@@ -25,10 +25,16 @@ export const Route = createFileRoute('/card/$cardId')({
       throw redirect({ to: '/auth/sign-in' });
     }
 
-    await context.queryClient.ensureQueryData(boardsQueryOptions);
+    await context.queryClient.query({
+      ...boardsQueryOptions,
+      staleTime: 'static',
+    });
 
     if (!context.isMobile) {
-      await context.queryClient.ensureQueryData(userPreferencesQueryOptions);
+      await context.queryClient.query({
+        ...userPreferencesQueryOptions,
+        staleTime: 'static',
+      });
     }
 
     const cardQuery = await getBoardIdByCardId({
@@ -39,18 +45,18 @@ export const Route = createFileRoute('/card/$cardId')({
       throw redirect({ to: '/boards' });
     }
 
-    const NavBarServer = await getNavBarServer({
-      data: { boardId: cardQuery.boardId },
-    });
-
-    const BoardHeaderServer = await getBoardHeaderServer({
-      data: { boardId: cardQuery.boardId },
-    });
-
-    const BoardPageServer = context.isMobile
-      ? null
-      : await getBoardPageServer({ data: { boardId: cardQuery.boardId } });
-
+    const [NavBarServer, BoardHeaderServer, BoardPageServer] =
+      await Promise.all([
+        getNavBarServer({
+          data: { boardId: cardQuery.boardId },
+        }),
+        getBoardHeaderServer({
+          data: { boardId: cardQuery.boardId },
+        }),
+        context.isMobile
+          ? null
+          : await getBoardPageServer({ data: { boardId: cardQuery.boardId } }),
+      ]);
     return {
       boardId: cardQuery.boardId,
       cardId: cardQuery.cardId,

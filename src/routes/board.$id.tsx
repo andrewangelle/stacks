@@ -26,24 +26,27 @@ export const Route = createFileRoute('/board/$id')({
     }
 
     if (!context.isMobile) {
-      await context.queryClient.ensureQueryData(userPreferencesQueryOptions);
+      await context.queryClient.query({
+        ...userPreferencesQueryOptions,
+        staleTime: 'static',
+      });
     }
 
-    const boardColor = await getBoardColor({
-      data: { boardId: params.id },
-    });
-
-    const NavBarServer = await getNavBarServer({
-      data: { boardId: params.id },
-    });
-
-    const BoardPageServer = await getBoardPageServer({
-      data: { boardId: params.id },
-    });
-
-    const BoardHeaderServer = await getBoardHeaderServer({
-      data: { boardId: params.id },
-    });
+    const [boardColor, NavBarServer, BoardPageServer, BoardHeaderServer] =
+      await Promise.all([
+        getBoardColor({
+          data: { boardId: params.id },
+        }),
+        getNavBarServer({
+          data: { boardId: params.id },
+        }),
+        getBoardPageServer({
+          data: { boardId: params.id },
+        }),
+        getBoardHeaderServer({
+          data: { boardId: params.id },
+        }),
+      ]);
 
     return {
       boardId: params.id,
