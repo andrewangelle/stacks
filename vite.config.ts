@@ -27,6 +27,11 @@ export default defineConfig({
     }
   },
 
+  environments: {
+    ssr: { build: { minify: true } },
+    rsc: { build: { minify: true } },
+  },
+  
   optimizeDeps: {
     include: ['react-is', '@mui/utils/deepmerge', '@pigment-css/react'],
     // pg and @prisma/client are server-only. Excluding them stops Vite's client
