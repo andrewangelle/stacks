@@ -1,5 +1,5 @@
 import netlify from '@netlify/vite-plugin-tanstack-start';
-import viteReact, { reactCompilerPreset } from '@vitejs/plugin-react'
+import viteReact from '@vitejs/plugin-react'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import * as dotenv from 'dotenv';
 import { defineConfig } from 'vite';
@@ -8,11 +8,23 @@ import rsc from '@vitejs/plugin-rsc'
 
 dotenv.config();
 
-const sentryDsn = process.env.VITE_SENTRY_DSN;
-
 export default defineConfig({
   server: {
     port: 3000,
+  },
+
+  build: {
+    rolldownOptions: {
+      onwarn(warning, warn) {
+        // Ignore sourcemap warnings
+        if (warning.code === 'SOURCEMAP_BROKEN') {
+          return;
+        }
+
+        warn(warning);
+      }
+
+    }
   },
 
   optimizeDeps: {
