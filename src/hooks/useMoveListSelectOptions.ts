@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useGetListById, useGetListsByBoardId } from '~/db/lists/lists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import {
+  useGetListById,
+  useGetListsByBoardId,
+} from '~/services/lists/lists.query';
 
 export function useMoveListSelectOptions({ listId }: { listId: string }) {
   const sourceBoardId = useCurrentBoardId();

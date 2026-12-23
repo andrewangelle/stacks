@@ -1,9 +1,9 @@
 import { ToggleCheckedItemsButton } from '~/components/Checklists/Checklists.styled';
-import { useGetChecklistItems } from '~/db/checklistItems/checklistItems.query';
+import { useGetChecklistItems } from '~/services/checklistItems/checklistItems.query';
 import {
   useGetChecklist,
   useUpdateChecklist,
-} from '~/db/checklists/checklists.query';
+} from '~/services/checklists/checklists.query';
 
 export function ToggleCheckedItems({ checklistId }: { checklistId: string }) {
   const { data: checklist } = useGetChecklist({ checklistId });

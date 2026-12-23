@@ -11,11 +11,11 @@ import {
 import { ActivityList } from '~/components/Activity/ActivityList';
 import { ActivityListSkeleton } from '~/components/Activity/ActivitySkeleton';
 import { AddComment } from '~/components/Activity/AddComment';
+import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import {
   useGetShowActivityDetails,
   useSetShowActivityDetails,
-} from '~/db/activity/activity.query';
-import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+} from '~/services/activity/activity.query';
 
 export function ActivityPanel() {
   const location = useLocation();

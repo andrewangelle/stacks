@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { ChecklistItemOptionsListItem } from '~/components/ChecklistItem/ChecklistItem.styled';
-import { useCreateActivity } from '~/db/activity/activity.query';
-import { useCreateCard } from '~/db/cards/cards.query';
+import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useCreateActivity } from '~/services/activity/activity.query';
+import { useCreateCard } from '~/services/cards/cards.query';
 import {
   useDeleteChecklistItem,
   useGetChecklistItem,
-} from '~/db/checklistItems/checklistItems.query';
-import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+} from '~/services/checklistItems/checklistItems.query';
 
 type ConvertChecklistItemToCardButtonProps = {
   id: string;

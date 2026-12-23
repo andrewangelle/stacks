@@ -10,13 +10,13 @@ import {
 import { ChecklistItemOptions } from '~/components/ChecklistItem/ChecklistItemOptions';
 import { ChecklistItemSkeleton } from '~/components/ChecklistItem/ChecklistItemSkeleton';
 import { EditableChecklistLabel } from '~/components/ChecklistItem/EditableChecklistLabel';
-import { useCreateActivity } from '~/db/activity/activity.query';
+import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useIsMobile } from '~/hooks/useIsMobile';
+import { useCreateActivity } from '~/services/activity/activity.query';
 import {
   useGetChecklistItem,
   useUpdateChecklistItem,
-} from '~/db/checklistItems/checklistItems.query';
-import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
-import { useIsMobile } from '~/hooks/useIsMobile';
+} from '~/services/checklistItems/checklistItems.query';
 
 export function ChecklistItem({
   id,

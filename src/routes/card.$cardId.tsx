@@ -13,10 +13,10 @@ import {
   getBoardHeaderServer,
   getNavBarServer,
 } from '~/components/server/Nav.functions';
-import { boardsQueryOptions } from '~/db/boards/boards.query';
-import { getBoardIdByCardId } from '~/db/cards/cards.functions';
-import { userPreferencesQueryOptions } from '~/db/user/user.query';
 import { BoardPageScrollRefProvider } from '~/hooks/useBoardPageScrollRef';
+import { boardsQueryOptions } from '~/services/boards/boards.query';
+import { getBoardIdByCardId } from '~/services/cards/cards.functions';
+import { userPreferencesQueryOptions } from '~/services/user/user.query';
 
 export const Route = createFileRoute('/card/$cardId')({
   async loader({ context, params }) {

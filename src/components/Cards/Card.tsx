@@ -30,11 +30,11 @@ import {
   usePreventModalCloseOnDevToolsEvent,
 } from '~/components/DevTools';
 import { ToggleCommentsMenuOption } from '~/components/DisplayMenu/ToggleCommentsMenuOption';
-import { useCommentsVisible } from '~/db/user/user.query';
 import { useCardColumnWidth } from '~/hooks/useCardColumnWidth';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useIsMobile } from '~/hooks/useIsMobile';
+import { useCommentsVisible } from '~/services/user/user.query';
 
 type CardProps = {
   variant?: 'modal' | 'page';

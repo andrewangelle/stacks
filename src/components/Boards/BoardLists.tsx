@@ -4,9 +4,9 @@ import { AddLists } from '~/components/Lists/AddList';
 import { List } from '~/components/Lists/List';
 import { ListSkeleton } from '~/components/Lists/ListSkeleton';
 import { Draggable } from '~/components/shared/dnd/Draggable';
-import { reorderDraggedList } from '~/db/lists/lists.cache';
-import { listsQueryOptions } from '~/db/lists/lists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { reorderDraggedList } from '~/services/lists/lists.cache';
+import { listsQueryOptions } from '~/services/lists/lists.query';
 
 export function BoardLists({ children }: { children?: ReactNode }) {
   const boardId = useCurrentBoardId();

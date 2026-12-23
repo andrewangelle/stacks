@@ -11,7 +11,7 @@ import {
 } from '~/components/Lists/CardTitleDetails/CardTitleDetails.styled';
 import { CardTitleDetailsChecklist } from '~/components/Lists/CardTitleDetails/CardTitleDetailsChecklist';
 import { CardTitleDetailsChecklistFallback } from '~/components/Lists/CardTitleDetails/CardTitleDetailsChecklistFallback';
-import { useGetCardTitleDetailsChecklists } from '~/db/checklists/checklists.query';
+import { useGetCardTitleDetailsChecklists } from '~/services/checklists/checklists.query';
 
 type CardTitleDetailsChecklistAccordionProps = {
   cardId: string;

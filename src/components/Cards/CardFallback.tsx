@@ -5,8 +5,8 @@ import {
   CardModalPortal,
   CardModalRoot,
 } from '~/components/Cards/Card.styled';
-import { useCommentsVisible } from '~/db/user/user.query';
 import { useIsMobile } from '~/hooks/useIsMobile';
+import { useCommentsVisible } from '~/services/user/user.query';
 
 export function CardFallback() {
   const isMobile = useIsMobile();

@@ -8,11 +8,14 @@ import {
 import { ListHeader } from '~/components/Lists/ListHeader';
 import { Draggable } from '~/components/shared/dnd/Draggable';
 import { DropTargetFallback } from '~/components/shared/dnd/DropTargetFallback';
-import { moveCardToNewList, reorderCardsByIndex } from '~/db/cards/cards.cache';
-import { useGetListById } from '~/db/lists/lists.query';
 import { useCrossContainerMove } from '~/hooks/useCrossContainerMove';
 import { useIsMobile } from '~/hooks/useIsMobile';
 import { ListIdProvider } from '~/hooks/useListId';
+import {
+  moveCardToNewList,
+  reorderCardsByIndex,
+} from '~/services/cards/cards.cache';
+import { useGetListById } from '~/services/lists/lists.query';
 
 type ListProps = {
   id: string;

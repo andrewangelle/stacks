@@ -6,9 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { prefetchActivities } from '~/db/activity/activity.cache';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useIsMobile } from '~/hooks/useIsMobile';
+import { prefetchActivities } from '~/services/activity/activity.cache';
 
 export function useCardModalTrigger(id: string) {
   const boardId = useCurrentBoardId();

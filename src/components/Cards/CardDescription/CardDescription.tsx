@@ -22,13 +22,13 @@ import {
 import { LazyRichTextEditor } from '~/components/shared/RichText/LazyRichTextEditor';
 import { isEmptyRichText } from '~/components/shared/RichText/RichText.utils';
 import { RichTextContent } from '~/components/shared/RichText/RichTextContent';
+import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useDeliberateClick } from '~/hooks/useDeliberateClick';
 import {
   useGetCardById,
   useSetDescriptionExpanded,
   useUpdateCard,
-} from '~/db/cards/cards.query';
-import { useCurrentCardId } from '~/hooks/useCurrentCardId';
-import { useDeliberateClick } from '~/hooks/useDeliberateClick';
+} from '~/services/cards/cards.query';
 import { Flex } from '~/styles/Page.styled';
 
 export function CardDescription() {

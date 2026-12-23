@@ -17,7 +17,7 @@ import {
   CreateBoardPopoverHeader,
   CreateBoardTitleInput,
 } from '~/components/Boards/CreateBoard.styled';
-import { useCreateBoard } from '~/db/boards/boards.query';
+import { useCreateBoard } from '~/services/boards/boards.query';
 import { Center } from '~/styles/Page.styled';
 import { onEnter } from '~/utils/keyboard';
 

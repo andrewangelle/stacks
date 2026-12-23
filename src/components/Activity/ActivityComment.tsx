@@ -11,9 +11,9 @@ import {
 import { ActivityLogo } from '~/components/Activity/ActivityLogo';
 import { ActivitySkeleton } from '~/components/Activity/ActivitySkeleton';
 import { EditableComment } from '~/components/Activity/EditableComment';
-import { useGetActivityById } from '~/db/activity/activity.query';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useScrollToHashId } from '~/hooks/useScrollToHashId';
+import { useGetActivityById } from '~/services/activity/activity.query';
 
 type ActivityCommentProps = {
   id: string;

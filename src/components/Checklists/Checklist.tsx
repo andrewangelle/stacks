@@ -21,17 +21,17 @@ import { DeleteChecklist } from '~/components/Checklists/DeleteChecklist';
 import { ToggleCheckedItems } from '~/components/Checklists/ToggleCheckedItems';
 import { Draggable } from '~/components/shared/dnd/Draggable';
 import { DropTargetFallback } from '~/components/shared/dnd/DropTargetFallback';
+import { useCrossContainerMove } from '~/hooks/useCrossContainerMove';
+import { useScrollToHashId } from '~/hooks/useScrollToHashId';
 import {
   moveChecklistItemToNewChecklist,
   reorderChecklistItemsByVisibleIndex,
-} from '~/db/checklistItems/checklistItems.cache';
-import { useGetChecklistItems } from '~/db/checklistItems/checklistItems.query';
+} from '~/services/checklistItems/checklistItems.cache';
+import { useGetChecklistItems } from '~/services/checklistItems/checklistItems.query';
 import {
   useGetChecklist,
   useUpdateChecklist,
-} from '~/db/checklists/checklists.query';
-import { useCrossContainerMove } from '~/hooks/useCrossContainerMove';
-import { useScrollToHashId } from '~/hooks/useScrollToHashId';
+} from '~/services/checklists/checklists.query';
 
 export function Checklist({ id }: { id: string }) {
   const { isSuccess, data: checklist } = useGetChecklist({ checklistId: id });

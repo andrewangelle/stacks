@@ -14,9 +14,9 @@ import {
   getBoardHeaderServer,
   getNavBarServer,
 } from '~/components/server/Nav.functions';
-import { getBoardColor } from '~/db/boards/boards.functions';
-import { userPreferencesQueryOptions } from '~/db/user/user.query';
 import { BoardPageScrollRefProvider } from '~/hooks/useBoardPageScrollRef';
+import { getBoardColor } from '~/services/boards/boards.functions';
+import { userPreferencesQueryOptions } from '~/services/user/user.query';
 
 export const Route = createFileRoute('/board/$id')({
   async loader({ context, params }) {

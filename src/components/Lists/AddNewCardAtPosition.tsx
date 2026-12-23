@@ -9,10 +9,10 @@ import {
   DottedLine,
   ListCardSkeleton,
 } from '~/components/Lists/List.styled';
-import { useCreateActivity } from '~/db/activity/activity.query';
-import { useCreateCard } from '~/db/cards/cards.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useListId } from '~/hooks/useListId';
+import { useCreateActivity } from '~/services/activity/activity.query';
+import { useCreateCard } from '~/services/cards/cards.query';
 import { Flex } from '~/styles/Page.styled';
 import { onEnter } from '~/utils/keyboard';
 

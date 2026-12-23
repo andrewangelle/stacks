@@ -10,9 +10,9 @@ import {
   SelectSkeleton,
 } from '~/components/Cards/MoveCardMenu/MoveCardMenu.styled';
 import { PositionSelect } from '~/components/Cards/MoveCardMenu/PositionSelect';
-import { useMoveCardMutation } from '~/db/cards/cards.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useMoveCardSelectOptions } from '~/hooks/useMoveCardSelectOptions';
+import { useMoveCardMutation } from '~/services/cards/cards.query';
 
 type MoveCardFormProps = {
   id: string;

@@ -4,9 +4,9 @@ import { ActivitySkeleton } from '~/components/Activity/ActivitySkeleton';
 import { EditCommentActions } from '~/components/Activity/EditCommentActions';
 import { EditCommentForm } from '~/components/Activity/EditCommentForm';
 import { RichTextContent } from '~/components/shared/RichText/RichTextContent';
-import { useGetActivityById } from '~/db/activity/activity.query';
 import type { Activity } from '~/generated/prisma/client';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useGetActivityById } from '~/services/activity/activity.query';
 
 type EditableCommentProps = Pick<Activity, 'id'>;
 

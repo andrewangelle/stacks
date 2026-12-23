@@ -10,8 +10,8 @@ import {
   ComboboxLabel,
   ComboboxWrapper,
 } from '~/components/shared/Combobox/Combobox.styled';
-import { useMoveListMutation } from '~/db/lists/lists.query';
 import { useMoveListSelectOptions } from '~/hooks/useMoveListSelectOptions';
+import { useMoveListMutation } from '~/services/lists/lists.query';
 
 type MoveListMenuProps = {
   id: string;

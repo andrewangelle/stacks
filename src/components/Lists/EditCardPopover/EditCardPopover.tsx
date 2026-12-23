@@ -16,9 +16,9 @@ import {
   MoveCardViewPanel,
   MoveCardViewPanelHeader,
 } from '~/components/Lists/EditCardPopover/EditCardPopover.styled';
-import { useDeleteCard } from '~/db/cards/cards.query';
 import { useBoardPageScrollHandler } from '~/hooks/useBoardPageScrollRef';
 import { useListId } from '~/hooks/useListId';
+import { useDeleteCard } from '~/services/cards/cards.query';
 import { EditCardTitle, type EditCardTitleProps } from './EditCardTitle';
 
 type EditCardPopoverActionsProps = {

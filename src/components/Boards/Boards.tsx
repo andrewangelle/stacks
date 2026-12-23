@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 import { Board } from '~/components/Boards/Board';
 import { BoardCardSkeleton } from '~/components/Boards/Boards.styled';
 import { CreateBoard } from '~/components/Boards/CreateBoard';
-import { boardsQueryOptions } from '~/db/boards/boards.query';
 import { useIsMobile } from '~/hooks/useIsMobile';
+import { boardsQueryOptions } from '~/services/boards/boards.query';
 
 export function Boards() {
   const { data: boards } = useSuspenseQuery(boardsQueryOptions);

@@ -6,12 +6,12 @@ import {
   BoardHeaderContainer,
   NavBarContent,
 } from '~/components/Nav/Nav.styled';
-import { getBoardColor } from '~/db/boards/boards.functions';
+import { authMiddleware } from '~/middleware/auth';
+import { getBoardColor } from '~/services/boards/boards.functions';
 import {
   GetBoardByIdSchema,
   MaybeBoardIdSchema,
-} from '~/db/boards/boards.schemas';
-import { authMiddleware } from '~/middleware/auth';
+} from '~/services/boards/boards.schemas';
 
 export type NavServerProps = {
   children?: ReactNode;

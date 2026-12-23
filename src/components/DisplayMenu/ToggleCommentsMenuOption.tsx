@@ -9,7 +9,7 @@ import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
 import {
   useCommentsVisible,
   useSetCommentsVisible,
-} from '~/db/user/user.query';
+} from '~/services/user/user.query';
 
 type ToggleCommentsMenuOptionProps = {
   hidden: boolean;

@@ -11,13 +11,13 @@ import { CardTitleDetailsChecklist } from '~/components/Lists/CardTitleDetails/C
 import { CardTitleDetailsChecklistAccordion } from '~/components/Lists/CardTitleDetails/CardTitleDetailsChecklistAccordion';
 import { CardTitleDetailsChecklistFallback } from '~/components/Lists/CardTitleDetails/CardTitleDetailsChecklistFallback';
 import { CardTitleDetailsContentIcons } from '~/components/Lists/CardTitleDetails/CardTitleDetailsContentIcons';
+import { useCardTitleDetailsVisibility } from '~/hooks/useCardTitleDetailsVisibility';
+import { useListId } from '~/hooks/useListId';
 import {
   useGetCardTitleDetailsChecklists,
   useSetCardChecklistExpanded,
-} from '~/db/checklists/checklists.query';
-import { useGetCardByListId } from '~/db/lists/lists.query';
-import { useCardTitleDetailsVisibility } from '~/hooks/useCardTitleDetailsVisibility';
-import { useListId } from '~/hooks/useListId';
+} from '~/services/checklists/checklists.query';
+import { useGetCardByListId } from '~/services/lists/lists.query';
 
 const MAX_VISIBLE_CHECKLISTS = 3;
 

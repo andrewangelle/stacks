@@ -7,10 +7,10 @@ import {
   CardTitleDetailsContentIconsContainer,
 } from '~/components/Lists/CardTitleDetails/CardTitleDetails.styled';
 import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
-import { useGetCardTitleDetailsChecklists } from '~/db/checklists/checklists.query';
-import { useGetCardByListId } from '~/db/lists/lists.query';
 import { useCardTitleDetailsVisibility } from '~/hooks/useCardTitleDetailsVisibility';
 import { useListId } from '~/hooks/useListId';
+import { useGetCardTitleDetailsChecklists } from '~/services/checklists/checklists.query';
+import { useGetCardByListId } from '~/services/lists/lists.query';
 import { Flex } from '~/styles/Page.styled';
 
 type CardTitleDetailsContentIconsProps = {

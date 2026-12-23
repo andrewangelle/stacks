@@ -3,8 +3,8 @@ import {
   Combobox,
   type ComboboxItemType,
 } from '~/components/shared/Combobox/Combobox';
-import { useGetBoards } from '~/db/boards/boards.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useGetBoards } from '~/services/boards/boards.query';
 
 type BoardSelectProps = {
   cardId: string;

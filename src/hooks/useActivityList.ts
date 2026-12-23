@@ -1,14 +1,14 @@
 import { useLocation } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { startTransition, useEffect, useRef } from 'react';
-import type { ActivityPayload } from '~/db/activity/activity.cache';
+import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { getHashId } from '~/hooks/useScrollToHashId';
+import type { ActivityPayload } from '~/services/activity/activity.cache';
 import {
   useGetActivity,
   useGetComments,
   useGetFirstActivity,
-} from '~/db/activity/activity.query';
-import { useCurrentCardId } from '~/hooks/useCurrentCardId';
-import { getHashId } from '~/hooks/useScrollToHashId';
+} from '~/services/activity/activity.query';
 
 /**
  * Rows are measured after they mount, so this only has to be close enough to

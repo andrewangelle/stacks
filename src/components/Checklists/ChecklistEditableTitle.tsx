@@ -5,11 +5,11 @@ import {
   EditChecklistTitleForm,
   EditChecklistTitleInput,
 } from '~/components/Checklists/Checklists.styled';
+import { useOutsideClick } from '~/hooks/useOutsideClick';
 import {
   useGetChecklist,
   useUpdateChecklist,
-} from '~/db/checklists/checklists.query';
-import { useOutsideClick } from '~/hooks/useOutsideClick';
+} from '~/services/checklists/checklists.query';
 import { Flex } from '~/styles/Page.styled';
 import { onEnter } from '~/utils/keyboard';
 

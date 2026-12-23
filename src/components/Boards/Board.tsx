@@ -5,8 +5,8 @@ import {
   BoardCardTitle,
   BoardColorSwatch,
 } from '~/components/Boards/Boards.styled';
-import { boardByIdQueryOptions } from '~/db/boards/boards.query';
 import { useIsMobile } from '~/hooks/useIsMobile';
+import { boardByIdQueryOptions } from '~/services/boards/boards.query';
 
 export function Board({ boardId }: { boardId: string }) {
   const { data: board } = useSuspenseQuery(boardByIdQueryOptions(boardId));

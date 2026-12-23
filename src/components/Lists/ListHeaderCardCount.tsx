@@ -1,6 +1,6 @@
 import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
-import { useGetListCardCount } from '~/db/lists/lists.query';
 import { useListId } from '~/hooks/useListId';
+import { useGetListCardCount } from '~/services/lists/lists.query';
 
 export function ListHeaderCardCount() {
   const listId = useListId();
