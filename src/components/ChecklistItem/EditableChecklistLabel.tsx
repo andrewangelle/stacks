@@ -10,7 +10,7 @@ import {
 import {
   useGetChecklistItem,
   useUpdateChecklistItem,
-} from '~/db/checklistItems/checklistItems.query';
+} from '~/services/checklistItems/checklistItems.query';
 import { onEnter } from '~/utils/keyboard';
 
 type EditableChecklistLabelProps = {

@@ -9,8 +9,8 @@ import {
 } from '~/components/ChecklistItem/ChecklistItem.styled';
 import { ConvertChecklistItemToCardButton } from '~/components/ChecklistItem/ConvertChecklistItemToCardButton';
 import { ChecklistPopoverHeader } from '~/components/Checklists/Checklists.styled';
-import { useDeleteChecklistItem } from '~/db/checklistItems/checklistItems.query';
 import { useOutsideClick } from '~/hooks/useOutsideClick';
+import { useDeleteChecklistItem } from '~/services/checklistItems/checklistItems.query';
 import { PopoverOptionsContent } from '~/styles/Page.styled';
 
 type ChecklistItemOptionsProps = {

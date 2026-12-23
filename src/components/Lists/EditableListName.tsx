@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { EditListNameInput, ListName } from '~/components/Lists/List.styled';
-import { useGetListById, useUpdateList } from '~/db/lists/lists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useListId } from '~/hooks/useListId';
 import { useOutsideClick } from '~/hooks/useOutsideClick';
+import { useGetListById, useUpdateList } from '~/services/lists/lists.query';
 import { onEnter } from '~/utils/keyboard';
 
 export function EditableListName() {

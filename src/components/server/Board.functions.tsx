@@ -3,9 +3,9 @@ import { createCompositeComponent } from '@tanstack/react-start/rsc';
 import type { ReactNode } from 'react';
 import type { BoardBackground } from '~/components/Boards/Boards.styled';
 import { BoardPageBackground } from '~/components/Nav/Nav.styled';
-import { getBoardColor } from '~/db/boards/boards.functions';
-import { GetBoardByIdSchema } from '~/db/boards/boards.schemas';
 import { authMiddleware } from '~/middleware/auth';
+import { getBoardColor } from '~/services/boards/boards.functions';
+import { GetBoardByIdSchema } from '~/services/boards/boards.schemas';
 
 export type BoardPageServerProps = {
   children?: ReactNode;

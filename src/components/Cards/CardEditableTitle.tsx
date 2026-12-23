@@ -6,9 +6,9 @@ import {
   EditCardTitleInput,
 } from '~/components/Cards/Card.styled';
 import { CardCompletedIndicator } from '~/components/Cards/CardCompletedIndicator';
-import { useGetCardById, useUpdateCard } from '~/db/cards/cards.query';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useOutsideClick } from '~/hooks/useOutsideClick';
+import { useGetCardById, useUpdateCard } from '~/services/cards/cards.query';
 import { onEnter } from '~/utils/keyboard';
 
 export function CardEditableTitle() {

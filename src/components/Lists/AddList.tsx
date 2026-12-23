@@ -6,9 +6,9 @@ import {
   CreateListButton,
 } from '~/components/Boards/Board.styled';
 import { AddListButton } from '~/components/Lists/List.styled';
-import { useCreateList } from '~/db/lists/lists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useOutsideClick } from '~/hooks/useOutsideClick';
+import { useCreateList } from '~/services/lists/lists.query';
 import { Flex } from '~/styles/Page.styled';
 import { onEnter } from '~/utils/keyboard';
 

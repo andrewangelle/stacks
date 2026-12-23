@@ -3,9 +3,9 @@ import { DeleteCommentLink } from '~/components/Activity/Activity.styled';
 import { PopoverClose } from '~/components/Boards/Boards.styled';
 import { DeleteChecklistPopoverButton } from '~/components/ChecklistItem/ChecklistItem.styled';
 import { ChecklistPopoverHeader } from '~/components/Checklists/Checklists.styled';
-import { useDeleteActivity } from '~/db/activity/activity.query';
 import type { Activity } from '~/generated/prisma/client';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useDeleteActivity } from '~/services/activity/activity.query';
 import {
   PopoverOptionsContent,
   PopoverOptionsContentContainer,

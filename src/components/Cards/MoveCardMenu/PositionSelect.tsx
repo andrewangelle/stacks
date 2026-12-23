@@ -8,8 +8,8 @@ import {
   ComboboxLabel,
   ComboboxWrapper,
 } from '~/components/shared/Combobox/Combobox.styled';
-import { useGetCardById } from '~/db/cards/cards.query';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useGetCardById } from '~/services/cards/cards.query';
 
 type PositionSelectProps = {
   isListsLoading: boolean;

@@ -13,9 +13,9 @@ import {
 } from '~/components/Lists/ListActions/ListActions.styled';
 import { MoveListMenu } from '~/components/Lists/ListActions/MoveListMenu';
 import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
-import { useDeleteList } from '~/db/lists/lists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useListId } from '~/hooks/useListId';
+import { useDeleteList } from '~/services/lists/lists.query';
 import {
   PopoverOptionsContent,
   PopoverOptionsContentContainer,

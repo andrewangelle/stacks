@@ -13,8 +13,8 @@ import {
   DeleteBoardButton,
 } from '~/components/Nav/BoardMenu/BoardMenu.styled';
 import { ChangeBoardBackground } from '~/components/Nav/BoardMenu/ChangeBoardBackground';
-import { useDeleteBoard } from '~/db/boards/boards.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useDeleteBoard } from '~/services/boards/boards.query';
 import {
   PopoverOptionsContent,
   PopoverOptionsContentContainer,

@@ -8,10 +8,10 @@ import {
   CardTitleDetailsChecklistItemRow,
   CardTitleDetailsChecklistShowMore,
 } from '~/components/Lists/CardTitleDetails/CardTitleDetails.styled';
-import { useCreateActivity } from '~/db/activity/activity.query';
-import { useUpdateChecklistItem } from '~/db/checklistItems/checklistItems.query';
-import { useGetChecklist } from '~/db/checklists/checklists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useCreateActivity } from '~/services/activity/activity.query';
+import { useUpdateChecklistItem } from '~/services/checklistItems/checklistItems.query';
+import { useGetChecklist } from '~/services/checklists/checklists.query';
 
 const INITIAL_VISIBLE = 3;
 const STEP = 2;

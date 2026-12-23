@@ -6,9 +6,9 @@ import {
 } from '~/components/Activity/Activity.styled';
 import { CloseAddCardButton } from '~/components/Lists/List.styled';
 import { LazyRichTextEditor } from '~/components/shared/RichText/LazyRichTextEditor';
-import { useUpdateActivity } from '~/db/activity/activity.query';
 import type { Activity } from '~/generated/prisma/client';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useUpdateActivity } from '~/services/activity/activity.query';
 
 type EditCommentFormProps = Pick<Activity, 'id' | 'content'> & {
   setIsEditing: (isEditing: boolean) => void;

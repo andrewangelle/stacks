@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useGetCardById } from '~/db/cards/cards.query';
+import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useGetCardById } from '~/services/cards/cards.query';
 import {
   useGetListByCardId,
   useGetListsByBoardId,
-} from '~/db/lists/lists.query';
-import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+} from '~/services/lists/lists.query';
 
 export function useMoveCardSelectOptions({ cardId }: { cardId: string }) {
   const { data: currentList } = useGetListByCardId({ id: cardId });

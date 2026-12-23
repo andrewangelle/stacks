@@ -7,8 +7,8 @@ import {
   ActivityTimestampSkeleton,
   PaperclipReveal,
 } from '~/components/Activity/Activity.styled';
-import { useGetActivityById } from '~/db/activity/activity.query';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useGetActivityById } from '~/services/activity/activity.query';
 import { formatActivityTime } from '~/utils/formatDateTime';
 
 type ActivityTimestampProps = {

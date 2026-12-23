@@ -9,12 +9,12 @@ import {
   ChecklistPopoverHeader,
   DeleteChecklistButton,
 } from '~/components/Checklists/Checklists.styled';
-import { useCreateActivity } from '~/db/activity/activity.query';
+import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { useCreateActivity } from '~/services/activity/activity.query';
 import {
   useDeleteChecklist,
   useGetChecklist,
-} from '~/db/checklists/checklists.query';
-import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+} from '~/services/checklists/checklists.query';
 import {
   PopoverOptionsContent,
   PopoverOptionsContentContainer,

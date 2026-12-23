@@ -7,8 +7,8 @@ import {
   ChecklistItemActionsIndented,
   EditChecklistItemContainer,
 } from '~/components/ChecklistItem/ChecklistItem.styled';
-import { useCreateChecklistItem } from '~/db/checklistItems/checklistItems.query';
-import { useGetChecklist } from '~/db/checklists/checklists.query';
+import { useCreateChecklistItem } from '~/services/checklistItems/checklistItems.query';
+import { useGetChecklist } from '~/services/checklists/checklists.query';
 import { onEnter } from '~/utils/keyboard';
 
 export function AddChecklistItem({ checklistId }: { checklistId: string }) {

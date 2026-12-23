@@ -1,5 +1,5 @@
-import { useGetCard } from '~/db/cards/cards.query';
-import { useGetCardTitleDetailsChecklists } from '~/db/checklists/checklists.query';
+import { useGetCard } from '~/services/cards/cards.query';
+import { useGetCardTitleDetailsChecklists } from '~/services/checklists/checklists.query';
 
 export function useCardTitleDetailsVisibility(cardId: string) {
   const { isSuccess, data: checklistViews } = useGetCardTitleDetailsChecklists({

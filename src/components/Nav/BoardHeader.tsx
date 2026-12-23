@@ -8,9 +8,9 @@ import {
   EditBoardTitleForm,
   EditBoardTitleInput,
 } from '~/components/Nav/Nav.styled';
-import { useGetBoard, useUpdateBoard } from '~/db/boards/boards.query';
 import { useBoardBackgroundColor } from '~/hooks/useBoardBackgroundColor';
 import { useOutsideClick } from '~/hooks/useOutsideClick';
+import { useGetBoard, useUpdateBoard } from '~/services/boards/boards.query';
 import { Flex } from '~/styles/Page.styled';
 import { onEnter } from '~/utils/keyboard';
 

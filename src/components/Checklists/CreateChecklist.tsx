@@ -18,11 +18,11 @@ import {
   CreateChecklistTitle,
 } from '~/components/Checklists/Checklists.styled';
 import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
-import { useCreateActivity } from '~/db/activity/activity.query';
-import { useGetCardById } from '~/db/cards/cards.query';
-import { useCreateChecklist } from '~/db/checklists/checklists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
+import { useCreateActivity } from '~/services/activity/activity.query';
+import { useGetCardById } from '~/services/cards/cards.query';
+import { useCreateChecklist } from '~/services/checklists/checklists.query';
 import { onEnter } from '~/utils/keyboard';
 
 export function CreateChecklist() {

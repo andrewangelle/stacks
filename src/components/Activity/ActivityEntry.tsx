@@ -11,9 +11,9 @@ import { ActivityLinkTemplate } from '~/components/Activity/ActivityLinkTemplate
 import { ActivityLogo } from '~/components/Activity/ActivityLogo';
 import { ActivitySkeleton } from '~/components/Activity/ActivitySkeleton';
 import { ActivityTimestamp } from '~/components/Activity/ActivityTimestamp';
-import { useGetActivityById } from '~/db/activity/activity.query';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useScrollToHashId } from '~/hooks/useScrollToHashId';
+import { useGetActivityById } from '~/services/activity/activity.query';
 
 type ActivityEntryProps = {
   id: string;

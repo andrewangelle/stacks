@@ -14,10 +14,10 @@ import { EditCardPopoverActions } from '~/components/Lists/EditCardPopover/EditC
 import { EditCardPopoverOverlay } from '~/components/Lists/EditCardPopover/EditCardPopover.styled';
 import { EditCardPopoverTrigger } from '~/components/Lists/EditCardPopover/EditCardPopoverTrigger';
 import { ListCardContainer } from '~/components/Lists/List.styled';
-import { useGetCardByListId } from '~/db/lists/lists.query';
 import { useBoardPageScrollHandler } from '~/hooks/useBoardPageScrollRef';
 import { useCardModalTrigger } from '~/hooks/useCardModalTrigger';
 import { useListId } from '~/hooks/useListId';
+import { useGetCardByListId } from '~/services/lists/lists.query';
 
 type CardTitleDetailsProps = {
   id: string;

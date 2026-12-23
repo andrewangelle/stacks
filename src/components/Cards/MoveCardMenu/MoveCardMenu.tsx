@@ -5,7 +5,7 @@ import { RxCaretDown } from 'react-icons/rx';
 import { MoveCardFields } from '~/components/Cards/MoveCardMenu/MoveCardFields';
 import { MoveCardMenuTrigger } from '~/components/Cards/MoveCardMenu/MoveCardMenu.styled';
 import { MoveCardMenuFallback } from '~/components/Cards/MoveCardMenu/MoveCardMenuFallback';
-import { useGetListByCardId } from '~/db/lists/lists.query';
+import { useGetListByCardId } from '~/services/lists/lists.query';
 
 export function MoveCardMenu({ id }: { id: string }) {
   const [open, setOpen] = useState(false);

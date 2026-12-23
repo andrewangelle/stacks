@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { ActivityLinkToCard } from '~/components/Activity/Activity.styled';
-import { boardByIdQueryOptions } from '~/db/boards/boards.query';
-import { useGetCardById } from '~/db/cards/cards.query';
-import { useGetListById } from '~/db/lists/lists.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
+import { boardByIdQueryOptions } from '~/services/boards/boards.query';
+import { useGetCardById } from '~/services/cards/cards.query';
+import { useGetListById } from '~/services/lists/lists.query';
 
 const LINK_COMPONENTS = {
   linkToBoard: LinkToBoard,

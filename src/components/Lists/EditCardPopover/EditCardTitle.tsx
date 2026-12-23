@@ -7,14 +7,14 @@ import {
   EditCardTitleContainer,
   EditCardTitleTextarea,
 } from '~/components/Lists/EditCardPopover/EditCardPopover.styled';
-import { useUpdateCard } from '~/db/cards/cards.query';
+import { useIsMobile } from '~/hooks/useIsMobile';
+import { useListId } from '~/hooks/useListId';
+import { useUpdateCard } from '~/services/cards/cards.query';
 import {
   useGetCardTitleDetailsChecklists,
   useSetCardChecklistExpanded,
-} from '~/db/checklists/checklists.query';
-import { useGetCardByListId } from '~/db/lists/lists.query';
-import { useIsMobile } from '~/hooks/useIsMobile';
-import { useListId } from '~/hooks/useListId';
+} from '~/services/checklists/checklists.query';
+import { useGetCardByListId } from '~/services/lists/lists.query';
 
 export type EditCardTitleProps = {
   id: string;

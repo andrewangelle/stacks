@@ -20,10 +20,10 @@ import {
 import { SwitchBoardsIcon } from '~/components/DisplayMenu/SwitchBoards/SwitchBoardsIcon';
 import { CardTitleDetailsSpinner } from '~/components/Lists/CardTitleDetails/CardTitleDetails.styled';
 import { Tooltip } from '~/components/shared/Tooltip/Tooltip';
-import { boardsQueryOptions } from '~/db/boards/boards.query';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import { useIsMobile } from '~/hooks/useIsMobile';
 import { usePrevious } from '~/hooks/usePrevious';
+import { boardsQueryOptions } from '~/services/boards/boards.query';
 
 export function SwitchBoards() {
   const [open, setOpen] = useState(false);
