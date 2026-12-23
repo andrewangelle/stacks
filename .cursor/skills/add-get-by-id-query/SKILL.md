@@ -10,7 +10,7 @@ description: >-
 # Add a Get-By-Id Query
 
 **A by-id read is a `select` over a cache that is already loaded.** It is not a
-new endpoint. `src/db/boards/boards.cache.ts` holds the user's entire workspace
+new endpoint. `src/services/boards/boards.cache.ts` holds the user's entire workspace
 under `['boards']` — boards, lists, cards, checklists, items — fetched once by
 the route loader. Every detail hook narrows that tree with a `find` helper.
 Adding a server function for a record already in the tree means a second copy of
@@ -18,14 +18,14 @@ that record that can drift from it.
 
 Card activity is the one exception: it grows with a card's history rather than
 its current state, so it lives in its own paginated cache under
-`['activities', cardId]` (see `src/db/activity/activity.cache.ts`). By-id reads
+`['activities', cardId]` (see `src/services/activity/activity.cache.ts`). By-id reads
 there still select out of that cache rather than fetching the record on its own.
 
 ## Checklist
 
 ```
-- [ ] 1. Find helper — `src/db/boards/boards.cache.ts` (skip if one exists)
-- [ ] 2. Query options + hook — `src/db/<entity>/<entity>.query.ts`
+- [ ] 1. Find helper — `src/services/boards/boards.cache.ts` (skip if one exists)
+- [ ] 2. Query options + hook — `src/services/<entity>/<entity>.query.ts`
 - [ ] 3. Verify — `pnpm test:types`
 ```
 
@@ -62,7 +62,7 @@ board lookups go through `boardIdMatches`, not `===`.
 
 ## 2. Query options and hook
 
-In `src/db/<entity>/<entity>.query.ts`, spread `boardsQueryOptions` and add a
+In `src/services/<entity>/<entity>.query.ts`, spread `boardsQueryOptions` and add a
 `select`. Export the options separately so a route loader can prefetch with the
 same shape, then wrap them in `useSuspenseQuery`:
 
@@ -89,16 +89,16 @@ a detail view.
 
 Reads over the activity cache follow the same shape against
 `activitiesQueryOptions(cardId)` — see `useGetActivityById` in
-`src/db/activity/activity.query.ts`, which searches the flattened pages.
+`src/services/activity/activity.query.ts`, which searches the flattened pages.
 
 ## When a server function really is needed
 
 Only when the answer is not in a loaded cache. The live examples are both route
 concerns rather than detail views:
 
-- `getBoardIdByCardId` (`src/db/cards/cards.server.ts`) resolves a masked 8-char
+- `getBoardIdByCardId` (`src/services/cards/cards.server.ts`) resolves a masked 8-char
   card id to the full id and its board before the tree exists.
-- `getBoardColor` (`src/db/boards/boards.server.ts`) paints the shell for a
+- `getBoardColor` (`src/services/boards/boards.server.ts`) paints the shell for a
   board the loader has not fetched yet.
 
 If you do need one, the layers are Zod schema → `<entity>.server.ts` query →
@@ -143,12 +143,12 @@ Return `null` when not found (`findFirst`), not an error.
 
 | Layer | Example |
 |-------|---------|
-| Cache + find helpers | `src/db/boards/boards.cache.ts` |
-| Select-based by-id hook | `src/db/cards/cards.query.ts`, `src/db/checklists/checklists.query.ts` |
-| By-id over the activity cache | `src/db/activity/activity.query.ts` |
-| Schema | `src/db/activity/activity.schemas.ts` |
-| Server query | `src/db/cards/cards.server.ts` (`getBoardIdByCardIdQuery`) |
-| Server function | `src/db/cards/cards.functions.ts` |
+| Cache + find helpers | `src/services/boards/boards.cache.ts` |
+| Select-based by-id hook | `src/services/cards/cards.query.ts`, `src/services/checklists/checklists.query.ts` |
+| By-id over the activity cache | `src/services/activity/activity.query.ts` |
+| Schema | `src/services/activity/activity.schemas.ts` |
+| Server query | `src/services/cards/cards.server.ts` (`getBoardIdByCardIdQuery`) |
+| Server function | `src/services/cards/cards.functions.ts` |
 
 ## Verify
 
