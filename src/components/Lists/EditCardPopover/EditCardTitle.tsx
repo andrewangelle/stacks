@@ -19,7 +19,7 @@ import { useGetCardByListId } from '~/services/lists/lists.query';
 export type EditCardTitleProps = {
   id: string;
   editedTitle: string;
-  setEditedTitle: Dispatch<SetStateAction<string>>;
+  setEditedTitle: Dispatch<SetStateAction<string | undefined>>;
   handleEditOpenChange: (nextOpen: boolean) => void;
 };
 

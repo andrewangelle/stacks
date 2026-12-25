@@ -2,9 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '~/generated/prisma/client';
 
 declare global {
-  interface GlobalThis {
-    prisma?: PrismaClient;
-  }
+  var prismaClient: PrismaClient | undefined;
 }
 
 function createPrismaClient(): PrismaClient {
@@ -27,8 +25,9 @@ function createPrismaClient(): PrismaClient {
   });
 }
 
-export const prisma: PrismaClient = globalThis.prisma ?? createPrismaClient();
+export const prisma: PrismaClient =
+  globalThis.prismaClient ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') {
-  globalThis.prisma = prisma;
+  globalThis.prismaClient = prisma;
 }
