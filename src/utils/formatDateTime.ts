@@ -21,8 +21,8 @@ export function formatActivityTime(createdAt: Date) {
   return formatRelative(date, now, {
     locale: {
       ...enUS,
-      formatRelative: (token) => {
-        const formats = {
+      formatRelative: (token: string) => {
+        const formats: Record<string, string> = {
           lastWeek: "'last' eeee 'at' h:mm a",
           yesterday: "'yesterday' 'at' h:mm a",
           today: "'today at' h:mm a",
