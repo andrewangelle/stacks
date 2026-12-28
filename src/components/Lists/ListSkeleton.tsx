@@ -2,15 +2,15 @@ import {
   AddListButtonSkeleton,
   ListCardSkeleton,
   ListCardsSkeletonRow,
-  ListContainer,
   ListCountSkeleton,
   ListHeaderSkeletonRow,
   ListNameSkeleton,
+  ListSkeletonContainer,
 } from '~/components/Lists/List.styled';
 
 export function ListSkeleton() {
   return (
-    <ListContainer $isMobile={false}>
+    <ListSkeletonContainer $isMobile={false}>
       <ListHeaderSkeletonRow>
         <ListNameSkeleton />
         <ListCountSkeleton />
@@ -26,6 +26,6 @@ export function ListSkeleton() {
         />
         <AddListButtonSkeleton />
       </ListCardsSkeletonRow>
-    </ListContainer>
+    </ListSkeletonContainer>
   );
 }
