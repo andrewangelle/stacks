@@ -33,6 +33,12 @@ export const ListContainer = styled.div.attrs<DataAttributes>({
   overscroll-behavior-y: none;
 `;
 
+export const ListSkeletonContainer = styled(
+  ListContainer,
+).attrs<DataAttributes>({
+  'data-testid': 'ListSkeletonContainer',
+})``;
+
 export const ListContentContainer = styled.div.attrs<DataAttributes>({
   'data-testid': 'ListContentContainer',
 })`
