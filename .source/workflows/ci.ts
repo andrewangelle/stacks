@@ -127,9 +127,9 @@ export default defineWorkflow('ci', {
       setup.pnpm(),
       { name: 'Install dependencies', run: 'pnpm install --frozen-lockfile' },
       action(
+        // v5
         'actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0',
         {
-          // v5
           name: 'Download blob reports',
           id: 'download',
           with: {
