@@ -26,7 +26,8 @@
       "!.claude/worktrees",
       "**/.claude/loops/audit/**",
       "!**/.netlify",
-      "!**/test-results"
+      "!**/test-results",
+      "./.source/workflows/**"
     ]
   },
   "formatter": {
@@ -75,6 +76,16 @@
     }
   },
   "overrides": [
+    {
+      "includes": [".source/workflows/**/*.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["src/routes/**/*.tsx"],
       "linter": {
