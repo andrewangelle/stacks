@@ -72,6 +72,7 @@ export default defineWorkflow('ci', {
     checkout: { depth: 0 },
     matrix: { shard: SHARDS },
     egress: [
+      'nodejs.org',
       'registry.npmjs.org',
       'binaries.prisma.sh',
       'cdn.playwright.dev',
