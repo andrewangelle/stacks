@@ -37,6 +37,11 @@ function resolveTarget(browser: unknown) {
   return TARGETS[name as keyof typeof TARGETS];
 }
 
+// `src ci run` starts no services, so local runs fall back to Docker Compose.
+function resolveDatabaseUrl(trust: string) {
+  return trust === 'local' ? '' : 'postgresql://test:test@db:5432/test';
+}
+
 function hasBlobReports(workspace: string) {
   return existsSync(join(workspace, 'all-blob-reports'));
 }
@@ -71,6 +76,17 @@ export default defineWorkflow('ci', {
     size: 'medium',
     checkout: { depth: 0 },
     matrix: { shard: SHARDS },
+    services: {
+      db: {
+        image: 'postgres:17-alpine',
+        env: {
+          POSTGRES_USER: 'test',
+          POSTGRES_PASSWORD: 'test',
+          POSTGRES_DB: 'test',
+        },
+        ports: [5432],
+      },
+    },
     egress: [
       'nodejs.org',
       'registry.npmjs.org',
@@ -112,7 +128,7 @@ export default defineWorkflow('ci', {
       {
         name: 'Run Playwright tests',
         do: (ctx) =>
-          ctx.sh`CI=true pnpm ${resolveTarget(ctx.inputs.browser).script} --shard=${ctx.matrix.shard}/${SHARDS.length}`,
+          ctx.sh`CI=true E2E_DATABASE_URL=${resolveDatabaseUrl(ctx.trust)} pnpm ${resolveTarget(ctx.inputs.browser).script} --shard=${ctx.matrix.shard}/${SHARDS.length}`,
       },
     ],
   })
