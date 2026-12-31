@@ -14,7 +14,8 @@ src/generated
 /playwright-report/
 /blob-report/
 /playwright/.cache/
-.claude/skills/playwright-cli/
+.agents/skills/playwright-cli/
+.claude/skills/playwright-cli
 .playwright-cli/
 .claude/worktrees
 .DS_Store

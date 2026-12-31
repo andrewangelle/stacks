@@ -1,9 +1,3 @@
----
-description: E2E test conventions — fix tests first, ask before src/ changes
-globs: tests/**/*
-alwaysApply: false
----
-
 # E2E tests must not change app behavior for testability
 
 When fixing or writing Playwright tests, **do not modify application source code** (`src/**`) to make tests pass.

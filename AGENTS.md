@@ -3,6 +3,19 @@
 Project-specific gotchas that are expensive to rediscover. Keep entries short and
 point at the code that enforces them.
 
+## Commands
+
+- Use `pnpm test:types` when checking for type errors or TypeScript compilation results
+- Use `pnpm build` when checking compilation
+- Use `pnpm test` when checking tests or regressions
+
+## Code comments
+
+Write minimal code comments. Only comment non-obvious logic, tricky edge cases, or
+"why" decisions — never restate what the code plainly shows. Omit boilerplate,
+section-header, and step-by-step narration comments. Prefer self-documenting code
+(clear names) over explanatory comments.
+
 ## styled-components v7: SSR styles must be flushed manually
 
 **Do not remove `ServerStyles` / the `sheet` prop in `src/routes/__root.tsx` or
