@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { ChecklistItem } from '~/generated/prisma/client';
+import type { ChecklistItem } from '~/db/prisma';
 import {
   type BoardsPayload,
   findChecklist,

@@ -1,4 +1,4 @@
-import { prisma } from '~/db/prisma';
+import { type Activity, db } from '~/db/prisma';
 import type { WithUserId } from '~/db/withUserId';
 import type {
   CreateActivityArgs,
@@ -10,28 +10,49 @@ import type {
 export const ACTIVITY_PAGE_SIZE = 10;
 
 export async function getActivitiesQuery(data: WithUserId<GetActivityArgs>) {
-  const where = { cardId: data.cardId, userId: data.userId };
-
-  const list = prisma.activity.findMany({
-    where,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: ACTIVITY_PAGE_SIZE,
-    ...(data.cursor ? { cursor: { id: data.cursor }, skip: 1 } : {}),
+  const cardActivities = db.orm.public.Activity.where({
+    cardId: data.cardId,
+    userId: data.userId,
   });
+
+  const newestFirst = cardActivities
+    .orderBy([
+      (activity) => activity.createdAt.desc(),
+      (activity) => activity.id.desc(),
+    ])
+    .limit(ACTIVITY_PAGE_SIZE);
+
+  if (data.cursor) {
+    const cursorEntry = await cardActivities
+      .where({ id: data.cursor })
+      .select('id', 'createdAt')
+      .first();
+
+    if (!cursorEntry) {
+      return toActivityPage([], null);
+    }
+
+    return toActivityPage(await newestFirst.cursor(cursorEntry).all(), null);
+  }
 
   // The panel pins the card's oldest entry — the one recording its creation —
   // to the bottom of the list in every view, so it has to arrive before the
   // pages have been scrolled all the way back to it. Only the first page
   // carries it; later pages inherit it from the cache.
-  const initialEntry = data.cursor
-    ? null
-    : prisma.activity.findFirst({
-        where,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      });
+  const [items, firstEntry] = await Promise.all([
+    newestFirst.all(),
+    cardActivities
+      .orderBy([
+        (activity) => activity.createdAt.asc(),
+        (activity) => activity.id.asc(),
+      ])
+      .first(),
+  ]);
 
-  const [items, firstEntry] = await Promise.all([list, initialEntry]);
+  return toActivityPage(items, firstEntry);
+}
 
+function toActivityPage(items: Activity[], firstEntry: Activity | null) {
   const lastItem = items[items.length - 1];
 
   return {
@@ -44,41 +65,45 @@ export async function getActivitiesQuery(data: WithUserId<GetActivityArgs>) {
 export async function createActivityQuery(
   data: WithUserId<CreateActivityArgs>,
 ) {
-  const board = await prisma.stack.findFirst({
-    where: { id: data.boardId, userId: data.userId },
-  });
+  const board = await db.orm.public.Stack.where({
+    id: data.boardId,
+    userId: data.userId,
+  }).first();
 
   if (!board) {
     throw new Error('Forbidden');
   }
 
-  const result = await prisma.activity.create({
-    data: {
-      ...data,
-      userId: data.userId,
-    },
+  const result = await db.orm.public.Activity.create({
+    ...data,
+    userId: data.userId,
   });
 
   return result;
 }
 
-export function updateActivityQuery(data: WithUserId<UpdateActivityArgs>) {
-  return prisma.activity.updateMany({
-    where: {
-      id: data.activityId,
-      userId: data.userId,
-    },
-    data: {
-      content: data.content,
-    },
-  });
+export async function updateActivityQuery(
+  data: WithUserId<UpdateActivityArgs>,
+) {
+  const count = await db.orm.public.Activity.where({
+    id: data.activityId,
+    userId: data.userId,
+  }).updateAndCount({ content: data.content });
+
+  return { count };
 }
 
-export function deleteActivityQuery(data: WithUserId<DeleteActivityArgs>) {
-  return prisma.activity.delete({
-    where: {
-      id: data.activityId,
-      userId: data.userId,
-    },
-  });
+export async function deleteActivityQuery(
+  data: WithUserId<DeleteActivityArgs>,
+) {
+  const activity = await db.orm.public.Activity.where({
+    id: data.activityId,
+    userId: data.userId,
+  }).deleteFirst();
+
+  if (!activity) {
+    throw new Error('Activity Not found');
+  }
+
+  return activity;
 }

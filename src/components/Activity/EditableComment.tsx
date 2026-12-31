@@ -4,7 +4,7 @@ import { ActivitySkeleton } from '~/components/Activity/ActivitySkeleton';
 import { EditCommentActions } from '~/components/Activity/EditCommentActions';
 import { EditCommentForm } from '~/components/Activity/EditCommentForm';
 import { RichTextContent } from '~/components/shared/RichText/RichTextContent';
-import type { Activity } from '~/generated/prisma/client';
+import type { Activity } from '~/db/prisma';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useGetActivityById } from '~/services/activity/activity.query';
 

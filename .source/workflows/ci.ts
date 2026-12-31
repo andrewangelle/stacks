@@ -90,7 +90,6 @@ export default defineWorkflow('ci', {
     egress: [
       'nodejs.org',
       'registry.npmjs.org',
-      'binaries.prisma.sh',
       'cdn.playwright.dev',
       'playwright.download.prss.microsoft.com',
       'storage.googleapis.com',

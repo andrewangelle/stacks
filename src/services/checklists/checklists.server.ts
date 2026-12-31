@@ -1,4 +1,4 @@
-import { prisma } from '~/db/prisma';
+import { db } from '~/db/prisma';
 import type { WithUserId } from '~/db/withUserId';
 import type {
   CreateChecklistArgs,
@@ -7,36 +7,42 @@ import type {
   UpdateChecklistArgs,
 } from '~/services/checklists/checklists.schemas';
 
+/** A card's checklists, when the card sits on a board `userId` owns. */
+function ownedCardChecklists(cardId: string, userId: string) {
+  return db.orm.public.Checklist.where({ cardId }).where((checklist) =>
+    checklist.card.some((card) =>
+      card.list.some((list) => list.board.some({ userId })),
+    ),
+  );
+}
+
 export async function createChecklistQuery(
   data: WithUserId<CreateChecklistArgs>,
 ) {
-  const card = await prisma.card.findFirst({
-    where: {
-      id: data.cardId,
-      listId: data.listId,
-      list: { board: { userId: data.userId } },
-    },
-  });
+  const card = await db.orm.public.Card.where({
+    id: data.cardId,
+    listId: data.listId,
+  })
+    .where((candidate) =>
+      candidate.list.some((list) => list.board.some({ userId: data.userId })),
+    )
+    .first();
 
   if (!card) {
     throw new Error('Forbidden');
   }
 
-  const position = await prisma.checklist.count({
-    where: {
-      cardId: data.cardId,
-      card: { list: { board: { userId: data.userId } } },
-    },
-  });
+  const { total: position } = await ownedCardChecklists(
+    data.cardId,
+    data.userId,
+  ).aggregate((checklists) => ({ total: checklists.count() }));
 
-  const result = await prisma.checklist.create({
-    data: {
-      checklistTitle: data.checklistTitle,
-      cardId: data.cardId,
-      userId: data.userId,
-      listId: data.listId,
-      position,
-    },
+  const result = await db.orm.public.Checklist.create({
+    checklistTitle: data.checklistTitle,
+    cardId: data.cardId,
+    userId: data.userId,
+    listId: data.listId,
+    position,
   });
 
   return result;
@@ -45,20 +51,16 @@ export async function createChecklistQuery(
 export async function deleteChecklistQuery(
   data: WithUserId<DeleteChecklistArgs>,
 ) {
-  const result = await prisma.checklist.findFirst({
-    where: {
-      id: data.checklistId,
-      userId: data.userId,
-    },
-  });
+  const result = await db.orm.public.Checklist.where({
+    id: data.checklistId,
+    userId: data.userId,
+  }).first();
 
   if (!result) {
     throw new Error('Checklist Not found');
   }
 
-  await prisma.checklist.delete({
-    where: { id: result.id },
-  });
+  await db.orm.public.Checklist.where({ id: result.id }).deleteFirst();
 
   return result;
 }
@@ -84,23 +86,28 @@ export async function updateChecklistQuery(
     patch.isExpanded = data.isExpanded;
   }
 
-  return prisma.checklist.update({
-    where: { id: data.checklistId, userId: data.userId },
-    data: patch,
-  });
+  const checklist = await db.orm.public.Checklist.where({
+    id: data.checklistId,
+    userId: data.userId,
+  }).updateFirst(patch);
+
+  if (!checklist) {
+    throw new Error('Checklist Not found');
+  }
+
+  return checklist;
 }
 
 export async function reorderChecklistsQuery(
   data: WithUserId<ReorderChecklistsArgs>,
 ) {
-  const existingChecklists = await prisma.checklist.findMany({
-    where: {
-      cardId: data.cardId,
-      card: { list: { board: { userId: data.userId } } },
-    },
-    select: { id: true },
-    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-  });
+  const existingChecklists = await ownedCardChecklists(data.cardId, data.userId)
+    .select('id')
+    .orderBy([
+      (checklist) => checklist.position.asc(),
+      (checklist) => checklist.createdAt.asc(),
+    ])
+    .all();
 
   const existingIds = new Set(
     existingChecklists.map((checklist) => checklist.id),
@@ -113,12 +120,12 @@ export async function reorderChecklistsQuery(
     throw new Error('Invalid reorder');
   }
 
-  await prisma.$transaction(
-    data.orderedIds.map((id, position) =>
-      prisma.checklist.updateMany({
-        where: { id, userId: data.userId },
-        data: { position },
-      }),
-    ),
-  );
+  await db.transaction(async (tx) => {
+    for (const [position, id] of data.orderedIds.entries()) {
+      await tx.orm.public.Checklist.where({
+        id,
+        userId: data.userId,
+      }).updateAndCount({ position });
+    }
+  });
 }

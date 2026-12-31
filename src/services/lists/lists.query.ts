@@ -43,7 +43,7 @@ export function toListCardItem(card: CardPayload) {
     isCompleted: card.isCompleted,
     position: card.position,
     createdAt: card.createdAt,
-    commentsCount: card._count.activities,
+    commentsCount: card.activities.comments,
     checklistView: toCardChecklistView(card),
   };
 }

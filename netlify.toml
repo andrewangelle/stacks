@@ -1,5 +1,5 @@
 [build]
-  command = "prisma generate && vite build"
+  command = "prisma contract emit && vite build"
   publish = "dist/client"
 
 [dev]

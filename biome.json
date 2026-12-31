@@ -14,6 +14,7 @@
       "**/tests/**",
       "!**/src/routeTree.gen.ts",
       "!**/src/generated",
+      "!migrations",
       "**/.vscode/**",
       "!**/.react-router",
       "!**/build",

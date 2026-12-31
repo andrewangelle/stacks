@@ -1,4 +1,4 @@
-import { prisma } from '~/db/prisma';
+import { type Checklist, type ChecklistItem, db } from '~/db/prisma';
 import { buildCard, buildList } from '~test/factories';
 import { TEST_USER_ID } from '~test/mocks/constants';
 
@@ -16,50 +16,40 @@ export async function seedListCard(data: {
   const { listTitle } = buildList(data.listTitle);
   const { cardTitle } = buildCard(data.cardTitle);
 
-  const list = await prisma.list.create({
-    data: {
-      listTitle,
-      boardId: data.boardId,
-      userId: TEST_USER_ID,
-    },
+  const list = await db.orm.public.List.create({
+    listTitle,
+    boardId: data.boardId,
+    userId: TEST_USER_ID,
   });
 
-  const card = await prisma.card.create({
-    data: {
-      cardTitle,
-      listId: list.id,
-      userId: TEST_USER_ID,
-    },
+  const card = await db.orm.public.Card.create({
+    cardTitle,
+    listId: list.id,
+    userId: TEST_USER_ID,
   });
 
-  const checklists: Awaited<ReturnType<typeof prisma.checklist.create>>[] = [];
-  const checklistItems: Awaited<
-    ReturnType<typeof prisma.checklistItem.create>
-  >[] = [];
+  const checklists: Checklist[] = [];
+  const checklistItems: ChecklistItem[] = [];
 
   for (const [checklistIndex, checklistSeed] of data.checklists.entries()) {
-    const checklist = await prisma.checklist.create({
-      data: {
-        checklistTitle: checklistSeed.title,
-        cardId: card.id,
-        listId: list.id,
-        userId: TEST_USER_ID,
-        position: checklistIndex,
-      },
+    const checklist = await db.orm.public.Checklist.create({
+      checklistTitle: checklistSeed.title,
+      cardId: card.id,
+      listId: list.id,
+      userId: TEST_USER_ID,
+      position: checklistIndex,
     });
 
     checklists.push(checklist);
 
     for (const [itemIndex, label] of checklistSeed.items.entries()) {
-      const item = await prisma.checklistItem.create({
-        data: {
-          label,
-          cardId: card.id,
-          checklistId: checklist.id,
-          listId: list.id,
-          userId: TEST_USER_ID,
-          position: itemIndex,
-        },
+      const item = await db.orm.public.ChecklistItem.create({
+        label,
+        cardId: card.id,
+        checklistId: checklist.id,
+        listId: list.id,
+        userId: TEST_USER_ID,
+        position: itemIndex,
       });
 
       checklistItems.push(item);

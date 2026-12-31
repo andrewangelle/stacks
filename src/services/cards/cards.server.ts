@@ -1,6 +1,5 @@
-import { prisma } from '~/db/prisma';
+import { db, type Transaction } from '~/db/prisma';
 import type { WithUserId } from '~/db/withUserId';
-import type { Prisma } from '~/generated/prisma/client';
 import type { CardPayload } from '~/services/boards/boards.cache';
 import type {
   CreateCardArgs,
@@ -13,56 +12,38 @@ import type {
   SetCardDescriptionExpandedArgs,
   UpdateCardArgs,
 } from '~/services/cards/cards.schemas';
+
+/** A list's cards, when the list sits on a board `userId` owns. */
+function ownedListCards(
+  orm: Transaction['orm'],
+  userId: string,
+  listId: string,
+) {
+  return orm.public.Card.where({ listId }).where((card) =>
+    card.list.some((list) => list.board.some({ userId })),
+  );
+}
+
 export async function getBoardIdByCardIdQuery(
   data: WithUserId<GetCardByIdArgs>,
 ) {
-  const ownershipFilter = {
-    list: { board: { userId: data.userId } },
-  };
+  const cardWithBoard = db.orm.public.Card.where((card) =>
+    card.list.some((list) => list.board.some({ userId: data.userId })),
+  )
+    .select('id')
+    .include('list', (list) =>
+      list
+        .select('boardId')
+        .include('board', (board) => board.select('boardColor')),
+    );
 
-  let card = await prisma.card.findFirst({
-    where: {
-      id: data.cardId,
-      ...ownershipFilter,
-    },
-    select: {
-      id: true,
-      list: {
-        select: {
-          boardId: true,
-          board: {
-            select: {
-              boardColor: true,
-            },
-          },
-        },
-      },
-    },
-  });
+  const card =
+    (await cardWithBoard.where({ id: data.cardId }).first()) ??
+    (await cardWithBoard
+      .where((candidate) => candidate.id.like(`${data.cardId}%`))
+      .first());
 
-  if (!card) {
-    card = await prisma.card.findFirst({
-      where: {
-        id: { startsWith: data.cardId },
-        ...ownershipFilter,
-      },
-      select: {
-        id: true,
-        list: {
-          select: {
-            boardId: true,
-            board: {
-              select: {
-                boardColor: true,
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  if (!card) {
+  if (!card?.list?.board) {
     return null;
   }
 
@@ -76,31 +57,26 @@ export async function getBoardIdByCardIdQuery(
 export async function createCardQuery(
   data: WithUserId<CreateCardArgs>,
 ): Promise<CardPayload> {
-  const list = await prisma.list.findFirst({
-    where: { id: data.listId, board: { userId: data.userId } },
-  });
+  const list = await db.orm.public.List.where({ id: data.listId })
+    .where((candidate) => candidate.board.some({ userId: data.userId }))
+    .first();
 
   if (!list) {
     throw new Error('Forbidden');
   }
 
-  const listOwnership = {
-    listId: data.listId,
-    list: { board: { userId: data.userId } },
-  };
-
   if (data.position === undefined) {
-    const position = await prisma.card.count({
-      where: listOwnership,
-    });
+    const { total: position } = await ownedListCards(
+      db.orm,
+      data.userId,
+      data.listId,
+    ).aggregate((cards) => ({ total: cards.count() }));
 
-    const result = await prisma.card.create({
-      data: {
-        cardTitle: data.cardTitle,
-        listId: data.listId,
-        userId: data.userId,
-        position,
-      },
+    const result = await db.orm.public.Card.create({
+      cardTitle: data.cardTitle,
+      listId: data.listId,
+      userId: data.userId,
+      position,
     });
 
     return result as CardPayload;
@@ -108,36 +84,24 @@ export async function createCardQuery(
 
   const insertPosition = data.position;
 
-  const result = await prisma.$transaction(async (tx) => {
-    const existingCards = await tx.card.findMany({
-      where: listOwnership,
-      orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-      select: { id: true },
-    });
+  const result = await db.transaction(async (tx) => {
+    const orderedIds = await orderedCardIds(tx, data.userId, data.listId);
 
     const clampedPosition = Math.min(
       Math.max(insertPosition, 0),
-      existingCards.length,
+      orderedIds.length,
     );
 
-    const newCard = await tx.card.create({
-      data: {
-        cardTitle: data.cardTitle,
-        listId: data.listId,
-        userId: data.userId,
-        position: clampedPosition,
-      },
+    const newCard = await tx.orm.public.Card.create({
+      cardTitle: data.cardTitle,
+      listId: data.listId,
+      userId: data.userId,
+      position: clampedPosition,
     });
 
-    const orderedIds = existingCards.map((card) => card.id);
     orderedIds.splice(clampedPosition, 0, newCard.id);
 
-    for (let position = 0; position < orderedIds.length; position++) {
-      await tx.card.updateMany({
-        where: { id: orderedIds[position], userId: data.userId },
-        data: { position },
-      });
-    }
+    await renumber(tx, data.userId, orderedIds);
 
     return { ...newCard, position: clampedPosition };
   });
@@ -161,17 +125,12 @@ export async function updateCardQuery(data: WithUserId<UpdateCardArgs>) {
     patch.isCompleted = data.isCompleted;
   }
 
-  await prisma.card.updateMany({
-    where: {
-      id: data.cardId,
-      userId: data.userId,
-    },
-    data: patch,
-  });
+  await db.orm.public.Card.where({
+    id: data.cardId,
+    userId: data.userId,
+  }).updateAndCount(patch);
 
-  return prisma.card.findMany({
-    where: { id: data.cardId },
-  });
+  return db.orm.public.Card.where({ id: data.cardId }).all();
 }
 
 export async function setCardChecklistExpandedQuery(
@@ -188,91 +147,75 @@ export async function setCardChecklistExpandedQuery(
 
   if (data.expandedChecklistId !== undefined) {
     if (data.expandedChecklistId) {
-      const checklist = await prisma.checklist.findFirst({
-        where: {
-          id: data.expandedChecklistId,
-          cardId: data.cardId,
-          userId: data.userId,
-        },
-        select: { id: true },
-      });
+      const checklist = await db.orm.public.Checklist.where({
+        id: data.expandedChecklistId,
+        cardId: data.cardId,
+        userId: data.userId,
+      })
+        .select('id')
+        .first();
       patch.expandedChecklistId = checklist ? checklist.id : null;
     } else {
       patch.expandedChecklistId = null;
     }
   }
 
-  await prisma.card.updateMany({
-    where: { id: data.cardId, userId: data.userId },
-    data: patch,
-  });
+  await db.orm.public.Card.where({
+    id: data.cardId,
+    userId: data.userId,
+  }).updateAndCount(patch);
 
-  return prisma.card.findFirst({
-    where: { id: data.cardId, userId: data.userId },
-    select: {
-      id: true,
-      isChecklistsExpanded: true,
-      expandedChecklistId: true,
-    },
-  });
+  return db.orm.public.Card.where({ id: data.cardId, userId: data.userId })
+    .select('id', 'isChecklistsExpanded', 'expandedChecklistId')
+    .first();
 }
 
 export async function setCardActivityDetailsQuery(
   data: WithUserId<SetCardActivityDetailsArgs>,
 ) {
-  await prisma.card.updateMany({
-    where: { id: data.cardId, userId: data.userId },
-    data: { showActivityDetails: data.showActivityDetails },
-  });
+  await db.orm.public.Card.where({
+    id: data.cardId,
+    userId: data.userId,
+  }).updateAndCount({ showActivityDetails: data.showActivityDetails });
 
-  return prisma.card.findFirst({
-    where: { id: data.cardId, userId: data.userId },
-    select: { id: true, showActivityDetails: true },
-  });
+  return db.orm.public.Card.where({ id: data.cardId, userId: data.userId })
+    .select('id', 'showActivityDetails')
+    .first();
 }
 
 export async function setCardDescriptionExpandedQuery(
   data: WithUserId<SetCardDescriptionExpandedArgs>,
 ) {
-  await prisma.card.updateMany({
-    where: { id: data.cardId, userId: data.userId },
-    data: { isDescriptionExpanded: data.isDescriptionExpanded },
-  });
+  await db.orm.public.Card.where({
+    id: data.cardId,
+    userId: data.userId,
+  }).updateAndCount({ isDescriptionExpanded: data.isDescriptionExpanded });
 
-  return prisma.card.findFirst({
-    where: { id: data.cardId, userId: data.userId },
-    select: { id: true, isDescriptionExpanded: true },
-  });
+  return db.orm.public.Card.where({ id: data.cardId, userId: data.userId })
+    .select('id', 'isDescriptionExpanded')
+    .first();
 }
 
 export async function deleteCardQuery(data: WithUserId<DeleteCardArgs>) {
-  const result = await prisma.card.findFirst({
-    where: {
-      id: data.cardId,
-      userId: data.userId,
-    },
-  });
+  const result = await db.orm.public.Card.where({
+    id: data.cardId,
+    userId: data.userId,
+  }).first();
 
   if (!result) {
     throw new Error('Card Not found');
   }
 
-  await prisma.card.delete({
-    where: { id: result.id },
-  });
+  await db.orm.public.Card.where({ id: result.id }).deleteFirst();
 
   return result;
 }
 
 export async function reorderCardsQuery(data: WithUserId<ReorderCardsArgs>) {
-  const existingCards = await prisma.card.findMany({
-    where: {
-      listId: data.listId,
-      list: { board: { userId: data.userId } },
-    },
-    select: { id: true },
-    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-  });
+  const existingCards = await ownedListCards(db.orm, data.userId, data.listId)
+    .select('id')
+    .orderBy([(card) => card.position.asc(), (card) => card.createdAt.asc()])
+    .all();
 
   const existingIds = new Set(existingCards.map((card) => card.id));
 
@@ -283,34 +226,23 @@ export async function reorderCardsQuery(data: WithUserId<ReorderCardsArgs>) {
     throw new Error('Invalid reorder');
   }
 
-  await prisma.$transaction(
-    data.orderedIds.map((id, position) =>
-      prisma.card.updateMany({
-        where: { id, userId: data.userId },
-        data: { position },
-      }),
-    ),
-  );
+  await db.transaction((tx) => renumber(tx, data.userId, data.orderedIds));
 }
 
 export async function moveCardQuery(data: WithUserId<MoveCardArgs>) {
-  const card = await prisma.card.findFirst({
-    where: {
-      id: data.cardId,
-      listId: data.sourceListId,
-      userId: data.userId,
-      list: { board: { userId: data.userId } },
-    },
-    select: { id: true, list: { select: { boardId: true } } },
-  });
+  const card = await ownedListCards(db.orm, data.userId, data.sourceListId)
+    .where({ id: data.cardId, userId: data.userId })
+    .select('id')
+    .include('list', (list) => list.select('boardId'))
+    .first();
 
-  if (!card) {
+  if (!card?.list) {
     throw new Error('Forbidden');
   }
 
-  const targetList = await prisma.list.findFirst({
-    where: { id: data.targetListId, board: { userId: data.userId } },
-  });
+  const targetList = await db.orm.public.List.where({ id: data.targetListId })
+    .where((list) => list.board.some({ userId: data.userId }))
+    .first();
 
   if (!targetList) {
     throw new Error('Invalid move');
@@ -318,12 +250,12 @@ export async function moveCardQuery(data: WithUserId<MoveCardArgs>) {
 
   const movedToNewList = data.sourceListId !== data.targetListId;
 
-  await prisma.$transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     if (movedToNewList) {
-      await tx.card.updateMany({
-        where: { id: data.cardId, userId: data.userId },
-        data: { listId: data.targetListId },
-      });
+      await tx.orm.public.Card.where({
+        id: data.cardId,
+        userId: data.userId,
+      }).updateAndCount({ listId: data.targetListId });
       const sourceIds = await orderedCardIds(
         tx,
         data.userId,
@@ -347,16 +279,11 @@ export async function moveCardQuery(data: WithUserId<MoveCardArgs>) {
 }
 
 /** A list's card ids in display order. */
-async function orderedCardIds(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  listId: string,
-) {
-  const cards = await tx.card.findMany({
-    where: { listId, list: { board: { userId } } },
-    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true },
-  });
+async function orderedCardIds(tx: Transaction, userId: string, listId: string) {
+  const cards = await ownedListCards(tx.orm, userId, listId)
+    .orderBy([(card) => card.position.asc(), (card) => card.createdAt.asc()])
+    .select('id')
+    .all();
   return cards.map((card) => card.id);
 }
 
@@ -369,16 +296,12 @@ function withCardAt(ids: string[], cardId: string, index: number) {
 }
 
 /** Persist `orderedIds` as contiguous 0-based positions. */
-async function renumber(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  orderedIds: string[],
-) {
+async function renumber(tx: Transaction, userId: string, orderedIds: string[]) {
   for (let position = 0; position < orderedIds.length; position++) {
-    await tx.card.updateMany({
-      where: { id: orderedIds[position], userId },
-      data: { position },
-    });
+    await tx.orm.public.Card.where({
+      id: orderedIds[position],
+      userId,
+    }).updateAndCount({ position });
   }
 }
 
@@ -401,14 +324,13 @@ async function recordCardMoveActivity(
     type: 'feed',
   };
 
-  await prisma.activity.create({
-    data: {
-      ...entry,
-      content: `transferred this card from {{ ${link.from} }}`,
-    },
+  await db.orm.public.Activity.create({
+    ...entry,
+    content: `transferred this card from {{ ${link.from} }}`,
   });
-  await prisma.activity.create({
-    data: { ...entry, content: `transferred this card to {{ ${link.to} }}` },
+  await db.orm.public.Activity.create({
+    ...entry,
+    content: `transferred this card to {{ ${link.to} }}`,
   });
 }
 

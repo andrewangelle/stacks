@@ -3,7 +3,7 @@ import { DeleteCommentLink } from '~/components/Activity/Activity.styled';
 import { PopoverClose } from '~/components/Boards/Boards.styled';
 import { DeleteChecklistPopoverButton } from '~/components/ChecklistItem/ChecklistItem.styled';
 import { ChecklistPopoverHeader } from '~/components/Checklists/Checklists.styled';
-import type { Activity } from '~/generated/prisma/client';
+import type { Activity } from '~/db/prisma';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useDeleteActivity } from '~/services/activity/activity.query';
 import {

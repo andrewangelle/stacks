@@ -34,7 +34,7 @@ export default defineConfig({
   
   optimizeDeps: {
     include: ['react-is', '@mui/utils/deepmerge', '@pigment-css/react'],
-    // pg and @prisma/client are server-only. Excluding them stops Vite's client
+    // pg and @prisma/orm-postgres are server-only. Excluding them stops Vite's client
     // dep scanner from discovering them mid-session and triggering a re-optimize +
     // full reload, which tears down the shared optimized React/pigment chunks and
     // causes transient "Invalid hook call" and stale-chunk ENOENT errors.
@@ -42,7 +42,7 @@ export default defineConfig({
     // optimizer inlining a second copy into another prebundled chunk gives the
     // Dialog and the Popover separate layer sets — each then reads as the top
     // layer and Escape closes both. Leaving it unbundled keeps one instance.
-    exclude: ['pg', '@prisma/client', 'radix-ui'],
+    exclude: ['pg', '@prisma/orm-postgres', 'radix-ui'],
   },
 
   ssr: {
@@ -58,7 +58,7 @@ export default defineConfig({
     },
 
     external: [
-      '@prisma/client', 
+      '@prisma/orm-postgres',
     ],
   },
 

@@ -48,6 +48,43 @@ export class CardPageActivity extends CardPage {
     await this.page.goto(`/board/${board.id}/card/${card.id}`);
   }
 
+  async setupPagedActivity(count: number) {
+    await resetDb(this.request);
+    const board = await seedBoard(this.request, 'Sprint Board');
+    const { list, card } = await seedCard(this.request, {
+      boardId: board.id,
+      listTitle: 'To Do',
+      cardTitle: 'Ship feature',
+    });
+    await seedActivities(this.request, {
+      boardId: board.id,
+      listId: list.id,
+      cardId: card.id,
+      count,
+    });
+
+    await this.page.goto(`/board/${board.id}/card/${card.id}`);
+  }
+
+  async scrollActivityTo(text: string) {
+    const viewport = this.page.getByTestId('ActivityListViewport');
+
+    await expect(async () => {
+      await viewport.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect(this.activityEntry(text)).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+  }
+
+  commentCountOnCardFront(cardTitle: string) {
+    return this.page
+      .getByTestId('ListCardContainer')
+      .filter({ hasText: cardTitle })
+      .getByTestId('BiCommentDetail')
+      .locator('..');
+  }
+
   async setupDeepLinks() {
     await resetDb(this.request);
     const board = await seedBoard(this.request, 'Sprint Board');
