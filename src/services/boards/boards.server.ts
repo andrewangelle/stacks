@@ -1,4 +1,4 @@
-import { prisma } from '~/db/prisma';
+import { db } from '~/db/prisma';
 import type { WithUserId } from '~/db/withUserId';
 import type {
   CreateBoardArgs,
@@ -8,10 +8,10 @@ import type {
 } from '~/services/boards/boards.schemas';
 
 export function getBoardColorQuery(data: WithUserId<GetBoardByIdArgs>) {
-  return prisma.stack.findFirst({
-    where: { id: { startsWith: data.boardId }, userId: data.userId },
-    select: { boardColor: true },
-  });
+  return db.orm.public.Stack.where({ userId: data.userId })
+    .where((board) => board.id.like(`${data.boardId}%`))
+    .select('boardColor')
+    .first();
 }
 
 /**
@@ -25,65 +25,77 @@ export function getBoardColorQuery(data: WithUserId<GetBoardByIdArgs>) {
  * joined here. The entries themselves load per card — see activity.query.ts.
  */
 export function getBoardsQuery(data: { userId: string }) {
-  return prisma.stack.findMany({
-    relationLoadStrategy: 'join',
-    where: { userId: data.userId },
-    orderBy: { createdAt: 'asc' },
-    include: {
-      lists: {
-        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-        include: {
-          cards: {
-            orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-            include: {
-              checklists: {
-                orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-                include: {
-                  items: {
-                    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-                  },
-                },
-              },
-              _count: {
-                select: { activities: { where: { type: 'comment' } } },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+  return db.orm.public.Stack.where({ userId: data.userId })
+    .orderBy((board) => board.createdAt.asc())
+    .include('lists', (lists) =>
+      lists
+        .orderBy([
+          (list) => list.position.asc(),
+          (list) => list.createdAt.asc(),
+        ])
+        .include('cards', (cards) =>
+          cards
+            .orderBy([
+              (card) => card.position.asc(),
+              (card) => card.createdAt.asc(),
+            ])
+            .include('checklists', (checklists) =>
+              checklists
+                .orderBy([
+                  (checklist) => checklist.position.asc(),
+                  (checklist) => checklist.createdAt.asc(),
+                ])
+                .include('items', (items) =>
+                  items.orderBy([
+                    (item) => item.position.asc(),
+                    (item) => item.createdAt.asc(),
+                  ]),
+                ),
+            )
+            .include('activities', (activities) =>
+              activities.combine({
+                comments: activities.where({ type: 'comment' }).count(),
+              }),
+            ),
+        ),
+    )
+    .all();
 }
 
 export function createBoardQuery(data: WithUserId<CreateBoardArgs>) {
-  return prisma.stack.create({
-    data: {
-      userId: data.userId,
-      boardTitle: data.boardTitle,
-      boardColor: data.boardColor,
-    },
+  return db.orm.public.Stack.create({
+    userId: data.userId,
+    boardTitle: data.boardTitle,
+    boardColor: data.boardColor,
   });
 }
 
-export function updateBoardQuery(data: WithUserId<UpdateBoardArgs>) {
-  return prisma.stack.update({
-    where: { id: data.boardId, userId: data.userId },
-    data: { boardTitle: data.boardTitle, boardColor: data.boardColor },
-  });
-}
-
-export async function deleteBoardQuery(data: WithUserId<DeleteBoardArgs>) {
-  const board = await prisma.stack.findFirst({
-    where: { id: { startsWith: data.boardId }, userId: data.userId },
+export async function updateBoardQuery(data: WithUserId<UpdateBoardArgs>) {
+  const board = await db.orm.public.Stack.where({
+    id: data.boardId,
+    userId: data.userId,
+  }).updateFirst({
+    boardTitle: data.boardTitle,
+    boardColor: data.boardColor,
   });
 
   if (!board) {
     throw new Error('Board Not found');
   }
 
-  await prisma.stack.delete({
-    where: { id: board.id },
-  });
+  return board;
+}
+
+export async function deleteBoardQuery(data: WithUserId<DeleteBoardArgs>) {
+  const board = await db.orm.public.Stack.where({ userId: data.userId })
+    .where((board) => board.id.like(`${data.boardId}%`))
+    .first();
+
+  if (!board) {
+    throw new Error('Board Not found');
+  }
+
+  await db.orm.public.Stack.where({ id: board.id }).deleteFirst();
 
   return board;
 }

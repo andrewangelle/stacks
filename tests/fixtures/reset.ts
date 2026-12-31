@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
-import { prisma } from '~/db/prisma';
+import { all } from '@prisma/orm-postgres/orm-client';
+import { db } from '~/db/prisma';
 import { TEST_USER_EMAIL, TEST_USER_ID } from '~test/mocks/constants';
 
 export async function resetDB(seed = 42) {
@@ -7,17 +8,18 @@ export async function resetDB(seed = 42) {
 
   // Delete children before parents so the FK constraints are satisfied without
   // relying on cascade ordering.
-  await prisma.$transaction([
-    prisma.activity.deleteMany(),
-    prisma.checklistItem.deleteMany(),
-    prisma.checklist.deleteMany(),
-    prisma.card.deleteMany(),
-    prisma.list.deleteMany(),
-    prisma.stack.deleteMany(),
-    prisma.user.deleteMany(),
-  ]);
+  await db.transaction(async (tx) => {
+    await tx.orm.public.Activity.where(all()).deleteAll();
+    await tx.orm.public.ChecklistItem.where(all()).deleteAll();
+    await tx.orm.public.Checklist.where(all()).deleteAll();
+    await tx.orm.public.Card.where(all()).deleteAll();
+    await tx.orm.public.List.where(all()).deleteAll();
+    await tx.orm.public.Stack.where(all()).deleteAll();
+    await tx.orm.public.User.where(all()).deleteAll();
+  });
 
-  await prisma.user.create({
-    data: { id: TEST_USER_ID, email: TEST_USER_EMAIL },
+  await db.orm.public.User.create({
+    id: TEST_USER_ID,
+    email: TEST_USER_EMAIL,
   });
 }

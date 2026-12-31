@@ -118,12 +118,13 @@ export type GetActivityByIdArgs = z.infer<typeof GetActivityByIdSchema>;
 // Board-owned records reach the user through relations; user-owned records
 // (checklist, checklist item) have their own `userId` column.
 export function getActivityByIdQuery(data: WithUserId<GetActivityByIdArgs>) {
-  return prisma.activity.findFirst({
-    where: {
-      id: data.activityId,
-      card: { list: { board: { userId: data.userId } } },
-    },
-  });
+  return db.orm.public.Activity.where({ id: data.activityId })
+    .where((activity) =>
+      activity.card.some((card) =>
+        card.list.some((list) => list.board.some({ userId: data.userId })),
+      ),
+    )
+    .first();
 }
 ```
 
@@ -137,7 +138,7 @@ export const getActivityById = createServerFn({ method: 'GET' })
   );
 ```
 
-Return `null` when not found (`findFirst`), not an error.
+Return `null` when not found (`.first()`), not an error.
 
 ## Reference files
 

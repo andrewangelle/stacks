@@ -1,1 +1,1 @@
-export { prisma } from '~/db/prisma';
+export { db } from '~/db/prisma';

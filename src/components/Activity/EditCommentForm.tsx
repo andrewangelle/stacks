@@ -6,7 +6,7 @@ import {
 } from '~/components/Activity/Activity.styled';
 import { CloseAddCardButton } from '~/components/Lists/List.styled';
 import { LazyRichTextEditor } from '~/components/shared/RichText/LazyRichTextEditor';
-import type { Activity } from '~/generated/prisma/client';
+import type { Activity } from '~/db/prisma';
 import { useCurrentCardId } from '~/hooks/useCurrentCardId';
 import { useUpdateActivity } from '~/services/activity/activity.query';
 

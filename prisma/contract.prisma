@@ -1,0 +1,164 @@
+// use prisma-8
+
+capabilities {
+  conn.interactiveTransactions
+  db.checkConstraint
+  db.defaultInInsert
+  db.distinctOn
+  db.forKeyShare
+  db.forNoKeyUpdate
+  db.forShare
+  db.forUpdate
+  db.fullJoin
+  db.indexNullsOrder
+  db.insertOnConflictSkip
+  db.insertOnConflictTarget
+  db.insertOnConflictWithoutTarget
+  db.jsonAgg
+  db.jsonAggWithoutTruncation
+  db.lateral
+  db.lockNowait
+  db.lockOf
+  db.lockSkipLocked
+  db.outerReferencesInDerivedTables
+  db.returning
+  db.rightJoin
+  db.scalarList
+}
+
+namespace public {
+  model User {
+    id              String                       @id
+    email           String
+    createdAt       DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt       DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    commentsVisible Boolean                      @default(true) @map("comments_visible")
+    activities      Activity[]
+    cards           Card[]
+    checklistItems  ChecklistItem[]
+    checklists      Checklist[]
+    lists           List[]
+    stacks          Stack[]
+
+    @@index([email], map: "users_email_key", unique: true)
+    @@map("users")
+  }
+
+  model Checklist {
+    id               String                       @id @onCreate(uuid())
+    checklistTitle   String                       @map("checklist_title")
+    hideCheckedItems Boolean                      @default(false) @map("hide_checked_items")
+    isExpanded       Boolean                      @default(true) @map("is_expanded")
+    cardId           String                       @map("card_id")
+    listId           String                       @map("list_id")
+    userId           String                       @map("user_id")
+    position         Int                          @default(0)
+    createdAt        DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt        DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    items            ChecklistItem[]
+    card             Card                         @relation(name: "Checklist_card", fields: [cardId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    user             User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    expandedOnCards  Card[]                       @relation(name: "Card_expandedChecklist")
+
+    @@index([cardId], map: "checklists_card_id_idx")
+    @@index([userId], map: "checklists_user_id_idx")
+    @@map("checklists")
+  }
+
+  model Stack {
+    id         String                       @id @onCreate(uuid())
+    boardTitle String                       @map("board_title")
+    boardColor String                       @map("board_color")
+    userId     String                       @map("user_id")
+    createdAt  DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt  DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    activities Activity[]
+    lists      List[]
+    user       User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+    @@index([userId], map: "stacks_user_id_idx")
+    @@map("stacks")
+  }
+
+  model List {
+    id        String                       @id @onCreate(uuid())
+    listTitle String                       @map("list_title")
+    boardId   String                       @map("board_id")
+    userId    String                       @map("user_id")
+    position  Int                          @default(0)
+    createdAt DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    cards     Card[]
+    board     Stack                        @relation(fields: [boardId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+    @@index([boardId], map: "lists_board_id_idx")
+    @@index([userId], map: "lists_user_id_idx")
+    @@map("lists")
+  }
+
+  model Card {
+    id                    String                       @id @onCreate(uuid())
+    isCompleted           Boolean                      @default(false) @map("is_completed")
+    isChecklistsExpanded  Boolean                      @default(false) @map("is_checklists_expanded")
+    showActivityDetails   Boolean                      @default(true) @map("show_activity_details")
+    isDescriptionExpanded Boolean                      @default(true) @map("is_description_expanded")
+    expandedChecklistId   String?                      @map("expanded_checklist_id")
+    cardTitle             String                       @map("card_title")
+    cardDescription       String                       @default("") @map("card_description")
+    listId                String                       @map("list_id")
+    userId                String                       @map("user_id")
+    position              Int                          @default(0)
+    createdAt             DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt             DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    activities            Activity[]
+    checklistItems        ChecklistItem[]
+    list                  List                         @relation(fields: [listId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    user                  User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    expandedChecklist     Checklist?                   @relation(name: "Card_expandedChecklist", fields: [expandedChecklistId], references: [id], onDelete: SetNull, onUpdate: Cascade, index: false)
+    checklists            Checklist[]                  @relation(name: "Checklist_card")
+
+    @@index([listId], map: "cards_list_id_idx")
+    @@index([userId], map: "cards_user_id_idx")
+    @@map("cards")
+  }
+
+  model Activity {
+    id        String                       @id @onCreate(uuid())
+    content   String
+    type      String
+    listId    String                       @map("list_id")
+    cardId    String                       @map("card_id")
+    boardId   String                       @map("board_id")
+    userId    String                       @map("user_id")
+    createdAt DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    card      Card                         @relation(fields: [cardId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: "activities_card_id_created_at_idx")
+    board     Stack                        @relation(fields: [boardId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+    user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+    @@index([cardId, createdAt], map: "activities_card_id_created_at_idx")
+    @@index([userId], map: "activities_user_id_idx")
+    @@map("activities")
+  }
+
+  model ChecklistItem {
+    id          String                       @id @onCreate(uuid())
+    label       String
+    isCompleted Boolean                      @default(false) @map("is_completed")
+    cardId      String                       @map("card_id")
+    checklistId String                       @map("checklist_id")
+    listId      String                       @map("list_id")
+    userId      String                       @map("user_id")
+    position    Int                          @default(0)
+    createdAt   DateTime(storage: timestamp) @default(now()) @onCreate(now()) @map("created_at")
+    updatedAt   DateTime(storage: timestamp) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+    card        Card                         @relation(fields: [cardId], references: [id], onDelete: Cascade, onUpdate: Cascade, index: false)
+    checklist   Checklist                    @relation(fields: [checklistId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    user        User                         @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+    @@index([checklistId], map: "checklist_items_checklist_id_idx")
+    @@index([userId], map: "checklist_items_user_id_idx")
+    @@map("checklist_items")
+  }
+}

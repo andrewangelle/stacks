@@ -117,6 +117,58 @@ test.describe('Activity', () => {
       cardPage.page.getByTestId('ActivityCommentContent'),
     ).toHaveCount(0);
   });
+
+  test('keeps the comment count on the card front in step', async () => {
+    await cardPage.setupActivity();
+    const commentCount = cardPage.commentCountOnCardFront('Ship feature');
+
+    await cardPage.addComment('Looks good');
+    await expect(commentCount).toHaveText('1');
+
+    // The reload drops the patched cache, so this count comes from the server.
+    await cardPage.page.waitForLoadState('networkidle');
+    await cardPage.page.reload();
+    await expect(commentCount).toHaveText('1');
+
+    await cardPage.waitForInteractiveTrigger(
+      '[data-testid="PopoverOptionsContent"]',
+      '[data-testid="ActivityCommentContainer"] [data-testid="DeleteCommentLink"]',
+    );
+    await cardPage.page
+      .getByTestId('DeleteChecklistPopoverButton')
+      .filter({ hasText: /^Delete$/ })
+      .click();
+    await expect(commentCount).toHaveCount(0);
+
+    await cardPage.page.waitForLoadState('networkidle');
+    await cardPage.page.reload();
+    await expect(
+      cardPage.page
+        .getByTestId('ListCardContainer')
+        .filter({ hasText: 'Ship feature' }),
+    ).toBeVisible();
+    await expect(commentCount).toHaveCount(0);
+  });
+
+  test('loads older entries when scrolled past the first page', async () => {
+    await cardPage.setupPagedActivity(25);
+
+    await expect(cardPage.activityEntry('seeded activity 24')).toHaveCount(0);
+
+    // Entry 25 is pinned from the start, so 24 is the last one paging reveals.
+    await cardPage.scrollActivityTo('seeded activity 24');
+
+    const oldestEntries = cardPage.page
+      .getByTestId('CardActivityColumn')
+      .getByTestId('ActivityCommentContent')
+      .filter({ hasText: /seeded activity 2[2-5]$/ });
+    await expect(oldestEntries).toHaveText([
+      'seeded activity 22',
+      'seeded activity 23',
+      'seeded activity 24',
+      'seeded activity 25',
+    ]);
+  });
 });
 
 test.describe('Activity details toggle', () => {

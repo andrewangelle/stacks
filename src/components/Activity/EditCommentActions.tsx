@@ -4,7 +4,7 @@ import {
   EditCommentLink,
 } from '~/components/Activity/Activity.styled';
 import { DeleteCommentPopover } from '~/components/Activity/DeleteCommentPopover';
-import type { Activity } from '~/generated/prisma/client';
+import type { Activity } from '~/db/prisma';
 
 type EditCommentActionsProps = Pick<Activity, 'id'> & {
   setIsEditing: (isEditing: boolean) => void;

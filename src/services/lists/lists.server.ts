@@ -1,6 +1,5 @@
-import { prisma } from '~/db/prisma';
+import { db, type Transaction } from '~/db/prisma';
 import type { WithUserId } from '~/db/withUserId';
-import type { Prisma } from '~/generated/prisma/client';
 import type {
   CreateListArgs,
   DeleteListArgs,
@@ -9,76 +8,76 @@ import type {
   UpdateListArgs,
 } from '~/services/lists/lists.schemas';
 
+/** A board's lists, when `userId` owns the board. */
+function ownedBoardLists(
+  orm: Transaction['orm'],
+  userId: string,
+  boardId: string,
+) {
+  return orm.public.List.where({ boardId }).where((list) =>
+    list.board.some({ userId }),
+  );
+}
+
 export async function createListQuery(data: WithUserId<CreateListArgs>) {
-  const board = await prisma.stack.findFirst({
-    where: { id: data.boardId, userId: data.userId },
-  });
+  const board = await db.orm.public.Stack.where({
+    id: data.boardId,
+    userId: data.userId,
+  }).first();
 
   if (!board) {
     throw new Error('Forbidden');
   }
 
-  const position = await prisma.list.count({
-    where: { boardId: data.boardId, board: { userId: data.userId } },
-  });
+  const { total: position } = await ownedBoardLists(
+    db.orm,
+    data.userId,
+    data.boardId,
+  ).aggregate((lists) => ({ total: lists.count() }));
 
-  const result = await prisma.list.create({
-    data: {
-      listTitle: data.listTitle,
-      boardId: data.boardId,
-      userId: data.userId,
-      position,
-    },
+  const result = await db.orm.public.List.create({
+    listTitle: data.listTitle,
+    boardId: data.boardId,
+    userId: data.userId,
+    position,
   });
 
   return result;
 }
 
 export async function updateListQuery(data: WithUserId<UpdateListArgs>) {
-  const updated = await prisma.list.updateMany({
-    where: { id: data.listId, userId: data.userId },
-    data: {
-      listTitle: data.listTitle,
-    },
-  });
+  const updated = await db.orm.public.List.where({
+    id: data.listId,
+    userId: data.userId,
+  }).updateAndCount({ listTitle: data.listTitle });
 
-  if (updated.count === 0) {
+  if (updated === 0) {
     return [];
   }
 
-  return prisma.list.findMany({
-    where: { id: data.listId },
-  });
+  return db.orm.public.List.where({ id: data.listId }).all();
 }
 
 export async function deleteListQuery(data: WithUserId<DeleteListArgs>) {
-  const result = await prisma.list.findFirst({
-    where: {
-      id: data.listId,
-      userId: data.userId,
-    },
-  });
+  const result = await db.orm.public.List.where({
+    id: data.listId,
+    userId: data.userId,
+  }).first();
 
   if (!result) {
     throw new Error('List Not found');
   }
 
-  await prisma.list.delete({
-    where: { id: result.id },
-  });
+  await db.orm.public.List.where({ id: result.id }).deleteFirst();
 
   return result;
 }
 
 export async function reorderListsQuery(data: WithUserId<ReorderListsArgs>) {
-  const existingLists = await prisma.list.findMany({
-    where: {
-      boardId: data.boardId,
-      board: { userId: data.userId },
-    },
-    select: { id: true },
-    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-  });
+  const existingLists = await ownedBoardLists(db.orm, data.userId, data.boardId)
+    .select('id')
+    .orderBy([(list) => list.position.asc(), (list) => list.createdAt.asc()])
+    .all();
 
   const existingIds = new Set(existingLists.map((list) => list.id));
 
@@ -89,14 +88,7 @@ export async function reorderListsQuery(data: WithUserId<ReorderListsArgs>) {
     throw new Error('Invalid reorder');
   }
 
-  await prisma.$transaction(
-    data.orderedIds.map((id, position) =>
-      prisma.list.updateMany({
-        where: { id, userId: data.userId },
-        data: { position },
-      }),
-    ),
-  );
+  await db.transaction((tx) => renumberLists(tx, data.userId, data.orderedIds));
 }
 
 /**
@@ -105,18 +97,19 @@ export async function reorderListsQuery(data: WithUserId<ReorderListsArgs>) {
  * it because they stay linked to the list, not the board.
  */
 export async function moveListQuery(data: WithUserId<MoveListArgs>) {
-  const list = await prisma.list.findFirst({
-    where: { id: data.listId, board: { userId: data.userId } },
-    select: { id: true, boardId: true },
-  });
+  const list = await db.orm.public.List.where({ id: data.listId })
+    .where((candidate) => candidate.board.some({ userId: data.userId }))
+    .select('id', 'boardId')
+    .first();
 
   if (!list) {
     throw new Error('Forbidden');
   }
 
-  const targetBoard = await prisma.stack.findFirst({
-    where: { id: data.targetBoardId, userId: data.userId },
-  });
+  const targetBoard = await db.orm.public.Stack.where({
+    id: data.targetBoardId,
+    userId: data.userId,
+  }).first();
 
   if (!targetBoard) {
     throw new Error('Invalid move');
@@ -124,12 +117,12 @@ export async function moveListQuery(data: WithUserId<MoveListArgs>) {
 
   const movedToNewBoard = list.boardId !== targetBoard.id;
 
-  await prisma.$transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     if (movedToNewBoard) {
-      await tx.list.updateMany({
-        where: { id: data.listId, userId: data.userId },
-        data: { boardId: targetBoard.id },
-      });
+      await tx.orm.public.List.where({
+        id: data.listId,
+        userId: data.userId,
+      }).updateAndCount({ boardId: targetBoard.id });
       const sourceIds = await orderedListIds(tx, data.userId, list.boardId);
       await renumberLists(tx, data.userId, sourceIds);
     }
@@ -145,15 +138,14 @@ export async function moveListQuery(data: WithUserId<MoveListArgs>) {
 
 /** A board's list ids in display order. */
 async function orderedListIds(
-  tx: Prisma.TransactionClient,
+  tx: Transaction,
   userId: string,
   boardId: string,
 ) {
-  const lists = await tx.list.findMany({
-    where: { boardId, board: { userId } },
-    orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-    select: { id: true },
-  });
+  const lists = await ownedBoardLists(tx.orm, userId, boardId)
+    .orderBy([(list) => list.position.asc(), (list) => list.createdAt.asc()])
+    .select('id')
+    .all();
   return lists.map((list) => list.id);
 }
 
@@ -167,14 +159,14 @@ function withListAt(ids: string[], listId: string, index: number) {
 
 /** Persist `orderedIds` as contiguous 0-based positions. */
 async function renumberLists(
-  tx: Prisma.TransactionClient,
+  tx: Transaction,
   userId: string,
   orderedIds: string[],
 ) {
   for (let position = 0; position < orderedIds.length; position++) {
-    await tx.list.updateMany({
-      where: { id: orderedIds[position], userId },
-      data: { position },
-    });
+    await tx.orm.public.List.where({
+      id: orderedIds[position],
+      userId,
+    }).updateAndCount({ position });
   }
 }

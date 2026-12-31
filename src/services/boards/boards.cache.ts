@@ -178,9 +178,8 @@ export function patchCardChecklists(
 export function patchCardCommentsCount(cardId: string, delta: number) {
   patchCard(cardId, (card) => ({
     ...card,
-    _count: {
-      ...card._count,
-      activities: Math.max(card._count.activities + delta, 0),
+    activities: {
+      comments: Math.max(card.activities.comments + delta, 0),
     },
   }));
 }

@@ -97,6 +97,20 @@ re-load the face — text falls back for a frame and the whole page reflows.
 `GlobalFonts` used to sit inside `DragDropProvider`, so every drag start and
 drag end reflowed the page.
 
+## Prisma 8: a missed write returns `null`
+
+`updateFirst` and `deleteFirst` return `null` when no row matches; they do not
+throw. The optimistic mutations roll back in `onError`, so a server function that
+passes the `null` along leaves the wrong state on screen. Throw on `null`, as
+`updateBoardQuery` in `src/services/boards/boards.server.ts` does.
+
+## Prisma 8: a cursor needs every sorted column
+
+`.cursor()` takes a value for each column in `orderBy`; an id alone throws
+`ORM.CURSOR_VALUE_MISSING`. `getActivitiesQuery` in
+`src/services/activity/activity.server.ts` still pages by id, so it looks up that
+row's `createdAt` first. The page starts after the cursor row: do not skip one.
+
 ## e2e: never assert on animation frames
 
 CI's headless WebKit on Linux has a **median `requestAnimationFrame` gap of

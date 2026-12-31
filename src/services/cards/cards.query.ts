@@ -87,7 +87,7 @@ export function useCreateCard() {
       const newCard = {
         ...result,
         checklists: [],
-        _count: { activities: 0 },
+        activities: { comments: 0 },
       } as CardPayload;
 
       patchListCards(variables.listId, (cards) => {

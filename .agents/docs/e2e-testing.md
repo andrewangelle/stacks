@@ -23,7 +23,7 @@ real Prisma/Clerk   real Prisma against Dockerized Postgres + tests/mocks/clerk*
 
 **Only Clerk is mocked.** Prisma, the server functions, and the database are the
 real thing: `pnpm test:db:setup` starts `postgres:16-alpine` from
-`docker-compose.yml` and runs `prisma migrate deploy` against it, and `dev:e2e`
+`docker-compose.yml` and runs `prisma db migrate` against it, and `dev:e2e`
 pins `DATABASE_URL` to `postgresql://test:test@localhost:5432/test`. So a schema
 change needs a migration before the suite can run, but no `.env` and no cloud
 credentials are involved.
@@ -93,7 +93,7 @@ a few seconds on top.
 ## CI (`.github/workflows/ci.yml`)
 
 1. `pnpm install --frozen-lockfile`
-2. `pnpm db:generate` with a dummy `DATABASE_URL` (generate only — no connection)
+2. `pnpm db:generate` with a dummy `DATABASE_URL` (emits the contract only — no connection)
 3. `pnpm lint:check`
 4. `pnpm test:types`
 5. `playwright install --with-deps chromium`
