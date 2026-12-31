@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const databaseScript = process.env.E2E_DATABASE_URL
+  ? 'test:db:migrate'
+  : 'test:db:setup';
+
 export default defineConfig({
   testDir: './tests',
   tsconfig: './tests/tsconfig.json',
@@ -17,7 +21,7 @@ export default defineConfig({
     video: 'on',
   },
   webServer: {
-    command: 'pnpm test:db:setup && pnpm dev:e2e',
+    command: `pnpm ${databaseScript} && pnpm dev:e2e`,
     url: 'http://localhost:3100/__test/health',
     reuseExistingServer: false,
     timeout: 120_000,
