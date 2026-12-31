@@ -1,7 +1,7 @@
 # E2E testing findings (Stacks)
 
 Reference doc for the Playwright E2E setup and CI. For how to run tests and add
-coverage, start at [`tests/README.md`](../tests/README.md); this doc records the
+coverage, start at [`tests/README.md`](../../tests/README.md); this doc records the
 architecture and the findings behind it.
 
 ## Philosophy
@@ -80,7 +80,7 @@ curl -s -X POST http://localhost:3100/__test/seed-board \
 ## Tests (current)
 
 All specs run in CI against chromium; none are skipped. See the layout table in
-[`tests/README.md`](../tests/README.md) for what each file covers.
+[`tests/README.md`](../../tests/README.md) for what each file covers.
 
 ```bash
 pnpm exec playwright test tests/activity.test.ts --project=chromium
@@ -115,6 +115,6 @@ secrets for the test job.
 
 ## Related docs
 
-- User-facing: [`tests/README.md`](../tests/README.md)
-- Root: [`README.md`](../README.md) Testing section
+- User-facing: [`tests/README.md`](../../tests/README.md)
+- Root: [`README.md`](../../README.md) Testing section
 - Workspace types: `pnpm test:types`

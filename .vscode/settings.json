@@ -5,7 +5,7 @@
     "source.fixAll.biome": "explicit",
     "source.organizeImports.biome": "explicit"
   },
-  "js/ts.tsdk": "node_modules/typescript/lib",
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
   "js/ts.experimental.useTsgo": true,
 
   // Enable fast, modern inlay hints for parameters and types (highly optimized in TS 7)

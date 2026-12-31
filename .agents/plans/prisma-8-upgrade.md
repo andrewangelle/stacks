@@ -163,9 +163,9 @@ repeats unchanged within a file.
 
 ### Docs and agent skills
 
-- Update commands and examples in `tests/README.md`, `.cursor/e2e-testing.md` and
-  `.cursor/skills/add-get-by-id-query/SKILL.md`.
-- Add to `.claude/CLAUDE.md`: a missed update or delete returns `null`, and a cursor needs
+- Update commands and examples in `tests/README.md`, `.agents/docs/e2e-testing.md` and
+  `.agents/skills/add-get-by-id-query/SKILL.md`.
+- Add to `AGENTS.md`: a missed update or delete returns `null`, and a cursor needs
   every sorted column.
 - Remove the v7 skills `prisma-cli`, `prisma-client-api`, `prisma-database-setup`,
   `prisma-driver-adapter-implementation` and `prisma-upgrade-v7` from `.agents/skills`,
