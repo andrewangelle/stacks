@@ -1,4 +1,9 @@
-import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  type Route,
+} from '@playwright/test';
 
 declare global {
   var __copiedText: string;
@@ -34,6 +39,41 @@ export class BasePage {
         response.url().includes('/_serverFn') &&
         response.request().method() === 'POST',
     );
+  }
+
+  /**
+   * Hold the next server write whose payload contains `text`, so a test can
+   * choose the order in which overlapping writes settle.
+   */
+  async holdWrite(text: string) {
+    let held: Route | undefined;
+
+    await this.page.route('**/_serverFn/**', async (route) => {
+      const body = route.request().postData();
+
+      if (held || !body?.includes(text)) {
+        await route.fallback();
+        return;
+      }
+
+      held = route;
+    });
+
+    async function heldRoute() {
+      await expect.poll(() => held !== undefined).toBe(true);
+      return held as Route;
+    }
+
+    return {
+      async release() {
+        const route = await heldRoute();
+        await route.continue();
+        await (await route.request().response())?.finished();
+      },
+      async fail() {
+        await (await heldRoute()).abort();
+      },
+    };
   }
 
   async installClipboardSpy() {
