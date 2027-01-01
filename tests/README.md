@@ -48,6 +48,8 @@ Playwright starts its own server on every run (`reuseExistingServer: false` with
 | `checklist.test.ts` | Checklists and checklist items in the card modal |
 | `activity.test.ts` | Comments, the activity feed, copy-link deep links, the details toggle |
 | `drag.test.ts` | Drag and drop: reordering lists, moving cards, moving checklist items |
+| `react-tla/models.test.ts` | TLA+ models of card, form and cache state, checked with `@0no-co/react-tla` (no browser) |
+| `react-tla/findings.test.ts` | Bugs those models found, marked `test.fail` until fixed |
 | `fixtures.ts` | The `test` export every spec imports (clamps the mobile viewport) |
 | `fixtures/` | Server-side seed + reset routines, loaded by the dev server |
 | `helpers/` | Test-side helpers: `resetDb`, seed request wrappers, hydration waits |
@@ -62,8 +64,9 @@ Every test resets the database first — most call `resetDb(request)` as their f
 2. Call `await resetDb(request)` first, then seed through the helpers in `~test/helpers/seed`.
 3. Add a fixture in `tests/fixtures/` and an endpoint in `tests/plugins/resetDB.ts` if you need to seed something new.
 4. Prefer existing `data-testid`s, roles, and visible text—avoid asserting implementation details.
-5. SSR paints controls before React attaches handlers, so a click can be dropped. Route actions that must land through `waitForHydratedAction` / `waitForInteractiveTrigger`.
-6. Run `pnpm test --project=chromium` locally before opening a PR.
+5. To test overlapping writes, hold each one with `holdWrite(text)` and settle them in the order you need with `release()` or `fail()`.
+6. SSR paints controls before React attaches handlers, so a click can be dropped. Route actions that must land through `waitForHydratedAction` / `waitForInteractiveTrigger`.
+7. Run `pnpm test --project=chromium` locally before opening a PR.
 
 ## Configuration
 
