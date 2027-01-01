@@ -111,6 +111,14 @@ passes the `null` along leaves the wrong state on screen. Throw on `null`, as
 `src/services/activity/activity.server.ts` still pages by id, so it looks up that
 row's `createdAt` first. The page starts after the cursor row: do not skip one.
 
+## Boards cache: optimistic patches are replayed
+
+A patch given to `writeOptimistically` in `src/services/boards/boards.cache.ts`
+runs again whenever another write settles or a refetch lands, each time on a tree
+that may have changed. Capture ids, never indexes or nodes from the old tree, and
+find the target by id wherever it now is: a card may have changed list, an item
+its checklist. Inserts must do nothing when the id is already there.
+
 ## e2e: never assert on animation frames
 
 CI's headless WebKit on Linux has a **median `requestAnimationFrame` gap of

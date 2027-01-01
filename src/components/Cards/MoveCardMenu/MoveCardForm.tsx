@@ -31,6 +31,8 @@ export function MoveCardForm({ id, onMoved }: MoveCardFormProps) {
     selectedList,
     selectionIsValid,
     positions,
+    currentIndex,
+    isSameList,
     selectedPosition,
     setSelectedBoardId,
     setSelectedList,
@@ -85,9 +87,10 @@ export function MoveCardForm({ id, onMoved }: MoveCardFormProps) {
           <MoveCardPositionColumn>
             <PositionSelect
               ref={ref}
-              selectedList={selectedList}
               isListsLoading={isListsLoading}
               positions={positions}
+              isSameList={isSameList}
+              currentPosition={currentIndex}
               selectedPosition={selectedPosition}
               setSelectedPosition={setSelectedPosition}
             />

@@ -1,6 +1,7 @@
 import type { InfiniteData } from '@tanstack/react-query';
 import { queryClient } from '~/query';
 import type { getActivities } from '~/services/activity/activity.functions';
+import { insertOnce } from '~/utils/ordering';
 import { activitiesQueryOptions } from './activity.query';
 
 /**
@@ -62,18 +63,51 @@ export function invalidateActivitiesCache(cardId: string) {
   });
 }
 
-export function restoreActivitiesCache(
-  cardId: string,
-  snapshot: ActivitiesPayload | undefined,
-) {
-  if (snapshot) {
-    queryClient.setQueryData<ActivitiesPayload>(
-      activitiesQueryKey(cardId),
-      snapshot,
-    );
-  } else {
-    invalidateActivitiesCache(cardId);
-  }
+/** Put a deleted entry back where its age belongs, without touching the others. */
+export function restoreActivity(cardId: string, activity: ActivityPayload) {
+  queryClient.setQueryData<ActivitiesPayload>(
+    activitiesQueryKey(cardId),
+    (data) => {
+      const isLoaded = flattenActivities(data).some(
+        (item) => item.id === activity.id,
+      );
+
+      if (!data || isLoaded) {
+        return data;
+      }
+
+      function isOlder(item: ActivityPayload) {
+        return item.createdAt < activity.createdAt;
+      }
+
+      const pageWithOlder = data.pages.findIndex((page) =>
+        page.items.some(isOlder),
+      );
+
+      const pageIndex =
+        pageWithOlder === -1 ? data.pages.length - 1 : pageWithOlder;
+
+      return {
+        ...data,
+        pages: data.pages.map((page, index) => {
+          if (index !== pageIndex) {
+            return page;
+          }
+
+          const olderIndex = page.items.findIndex(isOlder);
+
+          return {
+            ...page,
+            items: insertOnce(
+              page.items,
+              activity,
+              olderIndex === -1 ? undefined : olderIndex,
+            ),
+          };
+        }),
+      };
+    },
+  );
 }
 
 export function patchActivities(
@@ -126,5 +160,7 @@ export function findActivity(cardId: string, activityId: string) {
 }
 
 export async function prefetchActivities(cardId: string) {
-  await queryClient.prefetchInfiniteQuery(activitiesQueryOptions(cardId));
+  await queryClient
+    .infiniteQuery(activitiesQueryOptions(cardId))
+    .catch(() => {});
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FaPlus } from 'react-icons/fa';
 import {
   AddCardButton,
@@ -25,15 +25,19 @@ export function AddNewCardAtPosition({ position }: AddNewCardAtPositionProps) {
   const [isHovering, setIsHovering] = useState(false);
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [newCardTitle, setNewCardTitle] = useState('');
-  const {
-    mutate: createCard,
-    isSuccess,
-    isPending,
-    data: response,
-    reset,
-  } = useCreateCard();
   const createActivity = useCreateActivity();
   const boardId = useCurrentBoardId();
+  const { mutate: createCard, isPending } = useCreateCard({
+    onCreated(newCard) {
+      createActivity({
+        boardId,
+        cardId: newCard.id,
+        listId: newCard.listId,
+        type: 'feed',
+        content: 'added this card',
+      });
+    },
+  });
 
   function onCardCreate() {
     createCard({
@@ -45,19 +49,6 @@ export function AddNewCardAtPosition({ position }: AddNewCardAtPositionProps) {
     setNewCardTitle('');
     setIsHovering(false);
   }
-
-  useEffect(() => {
-    if (isSuccess) {
-      createActivity({
-        boardId,
-        cardId: response.id,
-        listId: response.listId,
-        type: 'feed',
-        content: 'added this card',
-      });
-      reset();
-    }
-  }, [isSuccess, response, boardId, createActivity, reset]);
 
   if (isPending) {
     return (

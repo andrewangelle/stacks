@@ -5,10 +5,9 @@ import {
   boardIdMatches,
   boardsQueryKey,
   findBoard,
-  getBoardsCache,
   patchBoard,
-  restoreBoardsCache,
   setBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import {
   createBoard,
@@ -21,6 +20,7 @@ import type {
   DeleteBoardArgs,
   UpdateBoardArgs,
 } from '~/services/boards/boards.schemas';
+import { insertOnce } from '~/utils/ordering';
 
 export const boardsQueryOptions = {
   queryKey: boardsQueryKey,
@@ -61,7 +61,9 @@ export function useCreateBoard() {
 
     onSuccess(result) {
       if (result) {
-        setBoardsCache((boards) => [...boards, { ...result, lists: [] }]);
+        setBoardsCache((boards) =>
+          insertOnce(boards, { ...result, lists: [] }),
+        );
       }
     },
   });
@@ -78,19 +80,21 @@ export function useUpdateBoard() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchBoard(variables.boardId, (board) => ({
-        ...board,
-        boardTitle: variables.boardTitle,
-        boardColor: variables.boardColor ?? board.boardColor,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchBoard(variables.boardId, (board) => ({
+          ...board,
+          boardTitle: variables.boardTitle ?? board.boardTitle,
+          boardColor: variables.boardColor ?? board.boardColor,
+        })),
+      );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
@@ -104,17 +108,17 @@ export function useDeleteBoard() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      setBoardsCache((boards) =>
+      return writeOptimistically((boards) =>
         boards.filter((board) => !boardIdMatches(board, variables.boardId)),
       );
-
-      return { snapshot };
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 

@@ -30,7 +30,7 @@ export function EditableChecklistLabel({
     itemId: id,
     checklistId,
   });
-  const { mutate: updateItem } = useUpdateChecklistItem({ checklistId });
+  const { mutate: updateItem } = useUpdateChecklistItem();
   const [editedLabel, setEditedLabel] = useState(checklistItem?.label);
 
   function openEditLabel() {
@@ -43,7 +43,6 @@ export function EditableChecklistLabel({
       updateItem({
         itemId: id,
         label: editedLabel ?? checklistItem.label,
-        isCompleted: checklistItem.isCompleted,
       });
       setIsEditingLabel(false);
       setEditedLabel('');

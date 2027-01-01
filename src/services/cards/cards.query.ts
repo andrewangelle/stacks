@@ -4,11 +4,12 @@ import {
   type BoardsPayload,
   type CardPayload,
   findCard,
-  getBoardsCache,
   invalidateBoardsCache,
   patchCard,
   patchListCards,
-  restoreBoardsCache,
+  removeCard,
+  setBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import { boardsQueryOptions } from '~/services/boards/boards.query';
 import {
@@ -26,6 +27,7 @@ import type {
   UpdateCardArgs,
 } from '~/services/cards/cards.schemas';
 import { toListCardItem } from '~/services/lists/lists.query';
+import { insertOnce } from '~/utils/ordering';
 
 export function cardByIdQueryOptions(cardId: string) {
   return {
@@ -59,25 +61,31 @@ export function useSetDescriptionExpanded() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchCard(variables.cardId, (card) => ({
-        ...card,
-        isDescriptionExpanded: variables.isDescriptionExpanded,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchCard(variables.cardId, (card) => ({
+          ...card,
+          isDescriptionExpanded: variables.isDescriptionExpanded,
+        })),
+      );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
   return mutation.mutate;
 }
 
-export function useCreateCard() {
+export function useCreateCard({
+  onCreated,
+}: {
+  onCreated: (card: CardPayload) => void;
+}) {
   return useMutation({
     mutationFn({ cardTitle, listId, position }: CreateCardArgs) {
       return createCard({ data: { cardTitle, listId, position } });
@@ -90,16 +98,13 @@ export function useCreateCard() {
         activities: { comments: 0 },
       } as CardPayload;
 
-      patchListCards(variables.listId, (cards) => {
-        if (variables.position === undefined) {
-          return [...cards, newCard];
-        }
+      setBoardsCache(
+        patchListCards(variables.listId, (cards) =>
+          insertOnce(cards, newCard, variables.position),
+        ),
+      );
 
-        const next = [...cards];
-        const index = Math.min(Math.max(variables.position, 0), next.length);
-        next.splice(index, 0, newCard);
-        return next;
-      });
+      onCreated(newCard);
     },
   });
 }
@@ -113,20 +118,22 @@ export function useUpdateCard() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchCard(variables.cardId, (card) => ({
-        ...card,
-        cardTitle: variables.cardTitle ?? card.cardTitle,
-        cardDescription: variables.cardDescription ?? card.cardDescription,
-        isCompleted: variables.isCompleted ?? card.isCompleted,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchCard(variables.cardId, (card) => ({
+          ...card,
+          cardTitle: variables.cardTitle ?? card.cardTitle,
+          cardDescription: variables.cardDescription ?? card.cardDescription,
+          isCompleted: variables.isCompleted ?? card.isCompleted,
+        })),
+      );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
@@ -160,9 +167,7 @@ export function useDeleteCard() {
       return deleteCard({ data });
     },
     onSuccess(_result, variables) {
-      patchListCards(variables.listId, (cards) =>
-        cards.filter((card) => card.id !== variables.cardId),
-      );
+      setBoardsCache(removeCard(variables.cardId));
     },
   });
 

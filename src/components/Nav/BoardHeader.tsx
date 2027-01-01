@@ -8,14 +8,12 @@ import {
   EditBoardTitleForm,
   EditBoardTitleInput,
 } from '~/components/Nav/Nav.styled';
-import { useBoardBackgroundColor } from '~/hooks/useBoardBackgroundColor';
 import { useOutsideClick } from '~/hooks/useOutsideClick';
 import { useGetBoard, useUpdateBoard } from '~/services/boards/boards.query';
 import { Flex } from '~/styles/Page.styled';
 import { onEnter } from '~/utils/keyboard';
 
 export function BoardHeader() {
-  const currentColor = useBoardBackgroundColor();
   const board = useGetBoard();
   const [isEditing, setEditing] = useState(false);
   const [editedBoardTitle, setEditedBoardTitle] = useState(' ');
@@ -40,7 +38,6 @@ export function BoardHeader() {
       updateBoard({
         boardId: board.data?.id ?? '',
         boardTitle: editedBoardTitle ?? board.data?.boardTitle,
-        boardColor: currentColor,
       });
     }
   }

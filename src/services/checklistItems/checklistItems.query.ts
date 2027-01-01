@@ -3,9 +3,10 @@ import type { ChecklistItem } from '~/db/prisma';
 import {
   type BoardsPayload,
   findChecklist,
-  getBoardsCache,
+  patchChecklistItem,
   patchChecklistItems,
-  restoreBoardsCache,
+  removeChecklistItem,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import { boardsQueryOptions } from '~/services/boards/boards.query';
 import {
@@ -20,6 +21,7 @@ import type {
   GetChecklistItemsArgs,
   UpdateChecklistItemArgs,
 } from '~/services/checklistItems/checklistItems.schemas';
+import { insertOnce } from '~/utils/ordering';
 
 export function useGetChecklistItem(data: GetChecklistItemByIdArgs) {
   return useQuery({
@@ -41,6 +43,8 @@ export function useGetChecklistItems(data: GetChecklistItemsArgs) {
   });
 }
 
+let placeholderCount = 0;
+
 export function useCreateChecklistItem() {
   const mutation = useMutation({
     mutationFn(data: CreateChecklistItemArgs) {
@@ -50,35 +54,37 @@ export function useCreateChecklistItem() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
+      placeholderCount += 1;
 
-      patchChecklistItems(variables.checklistId, (items) => [
-        ...items,
-        { ...variables, id: 'placeholder' } as ChecklistItem,
-      ]);
+      const placeholder = {
+        ...variables,
+        id: `placeholder-${placeholderCount}`,
+      } as ChecklistItem;
 
-      return { snapshot };
-    },
-
-    onSuccess(result, variables) {
-      patchChecklistItems(variables.checklistId, (items) =>
-        items.map((item) => (item.id === 'placeholder' ? result : item)),
+      return writeOptimistically(
+        patchChecklistItems(variables.checklistId, (items) =>
+          insertOnce(items, placeholder),
+        ),
       );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(result, variables, write) {
+      write.commit(
+        patchChecklistItems(variables.checklistId, (items) =>
+          insertOnce(items, result),
+        ),
+      );
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
   return mutation.mutate;
 }
 
-export function useUpdateChecklistItem({
-  checklistId,
-}: {
-  checklistId: string;
-}) {
+export function useUpdateChecklistItem() {
   return useMutation({
     mutationFn(data: UpdateChecklistItemArgs) {
       return updateChecklistItem({
@@ -87,28 +93,25 @@ export function useUpdateChecklistItem({
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchChecklistItems(checklistId, (items) =>
-        items.map((item) =>
-          item.id === variables.itemId ? { ...item, ...variables } : item,
-        ),
+      return writeOptimistically(
+        patchChecklistItem(variables.itemId, (item) => ({
+          ...item,
+          ...variables,
+        })),
       );
-
-      return { snapshot };
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 }
 
-export function useDeleteChecklistItem({
-  checklistId,
-}: {
-  checklistId: string;
-}) {
+export function useDeleteChecklistItem() {
   const mutation = useMutation({
     mutationFn(data: DeleteChecklistItemArgs) {
       return deleteChecklistItem({
@@ -117,17 +120,15 @@ export function useDeleteChecklistItem({
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchChecklistItems(checklistId, (items) =>
-        items.filter((item) => item.id !== variables.itemId),
-      );
-
-      return { snapshot };
+      return writeOptimistically(removeChecklistItem(variables.itemId));
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 

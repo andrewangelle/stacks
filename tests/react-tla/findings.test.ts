@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '~test/fixtures';
 import { BoardPageDrag } from '~test/helpers/BoardPageDrag';
+import { CardPageActivity } from '~test/helpers/CardPageActivity';
 import { CardPageChecklists } from '~test/helpers/CardPageChecklists';
 import { resetDb } from '~test/helpers/resetDb';
 import { seedBoard, seedCard } from '~test/helpers/seed';
@@ -12,9 +13,8 @@ function expectSelectedPosition(page: Page, position: string) {
   ).toHaveAttribute('placeholder', position);
 }
 
-// Each test describes the correct behavior. `test.fail()` sits right before the
-// assertion its bug breaks, so a failure during setup still fails the run.
-// Remove it when the bug is fixed. See .agents/plans/react-tla-bug-fixes.md.
+// Regressions for the bugs the models in this folder found. Each test holds
+// server replies to force the order that used to break.
 test.describe('tla checks', () => {
   test.describe.configure({ timeout: 60_000 });
   test.skip(({ isMobile }) => isMobile, 'Covers the desktop card modal');
@@ -93,8 +93,6 @@ test.describe('tla checks', () => {
 
       await followLinkToShipFeature();
 
-      test.fail();
-
       await expect(
         cardPage.page.getByTestId('UnsavedChangesBadge'),
       ).toHaveCount(0);
@@ -114,8 +112,6 @@ test.describe('tla checks', () => {
         .pressSequentially('Comment for staging');
 
       await followLinkToShipFeature();
-
-      test.fail();
 
       await expect(cardPage.page.getByTestId('AddCommentInput')).toHaveCount(0);
     });
@@ -138,8 +134,6 @@ test.describe('tla checks', () => {
 
     await milk.release();
     await eggs.release();
-
-    test.fail();
 
     await expect(cardPage.page.getByTestId('CheckboxLabel')).toHaveText([
       'milk',
@@ -181,8 +175,6 @@ test.describe('tla checks', () => {
 
     await expectCreationLogged('Second card');
 
-    test.fail();
-
     await expectCreationLogged('First card');
   });
 
@@ -207,8 +199,6 @@ test.describe('tla checks', () => {
       await expectSelectedPosition(cardPage.page, '3');
       await cardPage.selectMoveList('Doing');
 
-      test.fail();
-
       await expectSelectedPosition(cardPage.page, '1');
     });
 
@@ -225,8 +215,6 @@ test.describe('tla checks', () => {
       await cardPage.expectListOrder('To Do', ['Bravo', 'Charlie', 'Alpha']);
       await openMoveForm('Alpha');
 
-      test.fail();
-
       await expectSelectedPosition(cardPage.page, '3');
     });
 
@@ -234,16 +222,7 @@ test.describe('tla checks', () => {
       const { board, cards } = await seedList(['Alpha', 'Bravo', 'Charlie']);
       await boardPage.gotoSettled(`/board/${board.id}`);
 
-      const bravo = boardPage.page
-        .getByTestId('ListCardContainer')
-        .filter({ hasText: 'Bravo' });
-
-      await bravo.hover();
-
-      await boardPage.waitForHydratedAction(
-        () => bravo.getByTestId('EditCardPopoverTrigger').click(),
-        () => boardPage.page.getByTestId('EditCardPopoverContent').isVisible(),
-      );
+      await boardPage.openCardFrontMenu('Bravo');
 
       const archived = boardPage.waitForServerFnResponse();
 
@@ -256,9 +235,25 @@ test.describe('tla checks', () => {
 
       await cardPage.openMoveMenu(board.id, cards[2].id);
 
-      test.fail();
-
       await expectSelectedPosition(cardPage.page, '2');
+    });
+
+    test('marks the current position from the card front', async () => {
+      const { board } = await seedList(['Alpha', 'Bravo', 'Charlie']);
+      await boardPage.gotoSettled(`/board/${board.id}`);
+      await boardPage.openCardFrontMenu('Bravo');
+      await boardPage.page
+        .getByTestId('EditCardActionOption')
+        .filter({ hasText: 'Move' })
+        .click();
+      await boardPage.openSelect('Position-ComboboxToggleButton');
+
+      await expect(
+        boardPage.page
+          .getByTestId('Position-ComboboxMenu')
+          .getByRole('option')
+          .filter({ hasText: '(current)' }),
+      ).toHaveText('2(current)');
     });
 
     test('starts at the front of a newly chosen board', async () => {
@@ -280,7 +275,6 @@ test.describe('tla checks', () => {
       await boardPage.selectMoveListPosition('3');
       await boardPage.selectMoveListBoard('Backlog');
 
-      test.fail();
       await expectSelectedPosition(boardPage.page, '1');
     });
   });
@@ -311,8 +305,6 @@ test.describe('tla checks', () => {
         'data-completed',
       );
 
-      test.fail();
-
       await expect(cardPage.page.getByTestId('CardModalTitle')).toHaveText(
         'Renamed',
       );
@@ -328,11 +320,157 @@ test.describe('tla checks', () => {
         'Write docs',
       );
 
-      test.fail();
-
       await expect(cardPage.modalCompletionCircle()).not.toHaveAttribute(
         'data-completed',
       );
+    });
+
+    test('saves a description without sending the title', async () => {
+      await cardPage.setup('Write docs');
+      await cardPage.waitForInteractiveTrigger(
+        '[data-testid="DescriptionInput"]',
+        '[data-testid="DescriptionPlaceholder"]',
+      );
+      await cardPage.page
+        .getByTestId('DescriptionInput')
+        .pressSequentially('Acceptance criteria');
+
+      const saved = cardPage.waitForServerFnResponse();
+      await cardPage.saveDescription();
+      const body = (await saved).request().postData();
+
+      expect(body).toContain('Acceptance criteria');
+      expect(body).not.toContain('Write docs');
+    });
+
+    test('keeps a card reorder when another write fails', async () => {
+      const { board } = await seedList(['Alpha', 'Bravo', 'Charlie']);
+      await boardPage.gotoSettled(`/board/${board.id}`);
+      const completion = await boardPage.holdWrite('isCompleted');
+      const alpha = boardPage.cardFront('Alpha');
+      const circle = alpha.getByTestId('CardTitleModalTriggerCircle');
+
+      await alpha.hover();
+      await circle.click();
+      await expect(circle).toHaveAttribute('data-completed', '');
+
+      const reordered = boardPage.waitForServerFnResponse();
+      await boardPage.dragToLocator(alpha, boardPage.cardFront('Charlie'));
+      await reordered;
+      await completion.fail();
+
+      await expect(circle).not.toHaveAttribute('data-completed');
+      await cardPage.expectListOrder('To Do', ['Bravo', 'Charlie', 'Alpha']);
+    });
+
+    test('drops a card archived before its move saves', async () => {
+      const { board } = await seedList(['Alpha', 'Bravo']);
+      await seedCard(boardPage.request, {
+        boardId: board.id,
+        listTitle: 'Doing',
+        cardTitle: 'Existing',
+      });
+      await boardPage.gotoSettled(`/board/${board.id}`);
+      const move = await boardPage.holdWrite('targetListId');
+
+      await boardPage.dragToLocator(
+        boardPage.cardFront('Alpha'),
+        boardPage.cardFront('Existing'),
+      );
+      await boardPage.expectCardInList('Doing', ['Alpha', 'Existing']);
+
+      await boardPage.openCardFrontMenu('Alpha');
+      await boardPage.page
+        .getByTestId('EditCardActionOption')
+        .filter({ hasText: 'Archive' })
+        .click();
+      await expect(boardPage.cardFront('Alpha')).toHaveCount(0);
+
+      await move.release();
+      await boardPage.page.waitForLoadState('networkidle');
+      await expect(boardPage.cardFront('Alpha')).toHaveCount(0);
+    });
+
+    test('keeps a checked item checked when it moves before saving', async () => {
+      await boardPage.setupChecklistDrag();
+      await boardPage.page.waitForLoadState('networkidle');
+      const check = await boardPage.holdWrite('isCompleted');
+      const item = (label: string) =>
+        boardPage.page
+          .getByTestId('DraggableChecklistItem')
+          .filter({ hasText: label });
+      const checkbox = item('Item to move').getByTestId('CheckboxRoot');
+
+      await checkbox.click();
+      await expect(checkbox).toHaveAttribute('data-state', 'checked');
+
+      const moved = boardPage.waitForServerFnResponse();
+      await boardPage.dragToLocator(
+        item('Item to move'),
+        item('Existing item'),
+      );
+      await moved;
+      await expect(
+        boardPage.page
+          .getByTestId('ChecklistContainer')
+          .filter({ hasText: 'QA' })
+          .getByTestId('CheckboxLabel'),
+      ).toHaveCount(2);
+
+      await check.release();
+      await boardPage.page.waitForLoadState('networkidle');
+      await expect(checkbox).toHaveAttribute('data-state', 'checked');
+    });
+  });
+
+  test.describe('failed comment writes', () => {
+    let activityPage: CardPageActivity;
+
+    test.beforeEach(async ({ page, request }) => {
+      activityPage = new CardPageActivity(page, request);
+      await activityPage.setupActivity();
+    });
+
+    function expectComments(comments: string[]) {
+      return expect(
+        activityPage.page.getByTestId('ActivityCommentContent'),
+      ).toHaveText(comments);
+    }
+
+    test('a failed delete keeps a comment added meanwhile', async () => {
+      await activityPage.addComment('First');
+      const deletion = await activityPage.holdWrite('activityId');
+      await activityPage.waitForInteractiveTrigger(
+        '[data-testid="PopoverOptionsContent"]',
+        '[data-testid="ActivityCommentContainer"] [data-testid="DeleteCommentLink"]',
+      );
+      await activityPage.page
+        .getByTestId('DeleteChecklistPopoverButton')
+        .filter({ hasText: /^Delete$/ })
+        .click();
+      await expectComments([]);
+
+      await activityPage.addComment('Second');
+      await deletion.fail();
+
+      await expectComments(['Second', 'First']);
+      await expect(
+        activityPage.commentCountOnCardFront('Ship feature'),
+      ).toHaveText('2');
+    });
+
+    test('a failed edit keeps a comment added meanwhile', async () => {
+      const comment = await activityPage.addComment('First');
+      const edit = await activityPage.holdWrite('activityId');
+      await comment.getByTestId('EditCommentLink').click();
+      await comment.getByTestId('AddCommentInput').fill('Edited');
+      await activityPage.waitForSaveButton(comment);
+      await expectComments(['Edited']);
+
+      await activityPage.addComment('Second');
+      await edit.fail();
+
+      await expectComments(['Second', 'First']);
     });
   });
 });
