@@ -2,36 +2,31 @@ import {
   findCard,
   getBoardsCache,
   patchCardChecklists,
-  restoreBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import { reorderChecklists as reorderChecklistsServer } from '~/services/checklists/checklists.functions';
+import { idsAfterMove, orderByIds } from '~/utils/ordering';
 
 export function reorderChecklistsByIndex(
   cardId: string,
   fromIndex: number,
   toIndex: number,
 ) {
-  const snapshot = getBoardsCache();
-
-  patchCardChecklists(cardId, (checklists) => {
-    const next = [...checklists];
-    next.splice(toIndex, 0, next.splice(fromIndex, 1)[0]);
-    return next;
-  });
-
   const boards = getBoardsCache();
-  const orderedIds = boards
-    ? (findCard(boards, cardId)?.checklists.map((checklist) => checklist.id) ??
-      [])
-    : [];
+  const checklists = boards ? (findCard(boards, cardId)?.checklists ?? []) : [];
 
-  if (orderedIds.length === 0) {
+  if (checklists.length === 0) {
     return;
   }
 
-  reorderChecklistsServer({ data: { cardId, orderedIds } }).catch(() => {
-    restoreBoardsCache(snapshot);
-  });
+  const orderedIds = idsAfterMove(checklists, fromIndex, toIndex);
+  const write = writeOptimistically(
+    patchCardChecklists(cardId, (current) => orderByIds(current, orderedIds)),
+  );
+
+  reorderChecklistsServer({ data: { cardId, orderedIds } })
+    .then(() => write.commit())
+    .catch(() => write.rollback());
 }
 
 export type CardChecklistViewSource = {

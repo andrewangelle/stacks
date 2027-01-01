@@ -1,14 +1,19 @@
 import {
+  type BoardsPatch,
   type ChecklistItemPayload,
   findChecklist,
+  findChecklistItem,
   getBoardsCache,
   patchChecklistItems,
-  restoreBoardsCache,
+  removeChecklistItem,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import {
   moveChecklistItem as moveChecklistItemServer,
   reorderChecklistItems as reorderChecklistItemsServer,
 } from '~/services/checklistItems/checklistItems.functions';
+import type { MoveChecklistItemArgs } from '~/services/checklistItems/checklistItems.schemas';
+import { idsAfterMove, insertOnce, orderByIds } from '~/utils/ordering';
 
 export function getCachedChecklistItems(
   checklistId: string,
@@ -22,23 +27,18 @@ export function reorderChecklistItemsByIndex(
   fromIndex: number,
   toIndex: number,
 ) {
-  const snapshot = getBoardsCache();
-
-  patchChecklistItems(checklistId, (items) => {
-    const next = [...items];
-    next.splice(toIndex, 0, next.splice(fromIndex, 1)[0]);
-    return next;
-  });
-
-  const orderedIds = getCachedChecklistItems(checklistId).map(
-    (checklistItem) => checklistItem.id,
+  const orderedIds = idsAfterMove(
+    getCachedChecklistItems(checklistId),
+    fromIndex,
+    toIndex,
+  );
+  const write = writeOptimistically(
+    patchChecklistItems(checklistId, (items) => orderByIds(items, orderedIds)),
   );
 
-  reorderChecklistItemsServer({ data: { checklistId, orderedIds } }).catch(
-    () => {
-      restoreBoardsCache(snapshot);
-    },
-  );
+  reorderChecklistItemsServer({ data: { checklistId, orderedIds } })
+    .then(() => write.commit())
+    .catch(() => write.rollback());
 }
 
 export function reorderChecklistItemsByVisibleIndex({
@@ -105,45 +105,52 @@ export function moveChecklistItemToNewChecklist({
   targetChecklistId: string;
   targetVisibleIndex: number;
 }) {
-  const snapshot = getBoardsCache();
-  const sourceItems = getCachedChecklistItems(sourceChecklistId);
-  const item = sourceItems.find((record) => record.id === itemId);
+  const boards = getBoardsCache();
 
-  if (!item) {
+  if (!boards || !findChecklistItem(boards, itemId)) {
     return;
   }
 
-  const targetChecklist = snapshot
-    ? findChecklist(snapshot, targetChecklistId)
-    : undefined;
-
+  const targetChecklist = findChecklist(boards, targetChecklistId);
   const targetFullIndex = resolveTargetFullIndex(
     targetChecklist?.items ?? [],
     targetVisibleIndex,
     targetChecklist?.hideCheckedItems ?? false,
   );
 
-  const movedItem = { ...item, checklistId: targetChecklistId };
+  const move = {
+    itemId,
+    sourceChecklistId,
+    targetChecklistId,
+    targetIndex: targetFullIndex,
+  };
+  const write = writeOptimistically(patchChecklistItemPosition(move));
 
-  patchChecklistItems(sourceChecklistId, (items) =>
-    items.filter((record) => record.id !== itemId),
-  );
+  moveChecklistItemServer({ data: move })
+    .then(() => write.commit())
+    .catch(() => write.rollback());
+}
 
-  patchChecklistItems(targetChecklistId, (items) => {
-    const next = [...items];
-    const clampedIndex = Math.min(Math.max(targetFullIndex, 0), next.length);
-    next.splice(clampedIndex, 0, movedItem);
-    return next;
-  });
+function patchChecklistItemPosition({
+  itemId,
+  targetChecklistId,
+  targetIndex,
+}: MoveChecklistItemArgs): BoardsPatch {
+  return (boards) => {
+    const item = findChecklistItem(boards, itemId);
 
-  moveChecklistItemServer({
-    data: {
-      itemId,
-      sourceChecklistId,
-      targetChecklistId,
-      targetIndex: targetFullIndex,
-    },
-  }).catch(() => {
-    restoreBoardsCache(snapshot);
-  });
+    if (!item || !findChecklist(boards, targetChecklistId)) {
+      return boards;
+    }
+
+    const insertMovedItem = patchChecklistItems(targetChecklistId, (items) =>
+      insertOnce(
+        items,
+        { ...item, checklistId: targetChecklistId },
+        targetIndex,
+      ),
+    );
+
+    return insertMovedItem(removeChecklistItem(itemId)(boards));
+  };
 }

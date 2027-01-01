@@ -49,7 +49,7 @@ Playwright starts its own server on every run (`reuseExistingServer: false` with
 | `activity.test.ts` | Comments, the activity feed, copy-link deep links, the details toggle |
 | `drag.test.ts` | Drag and drop: reordering lists, moving cards, moving checklist items |
 | `react-tla/models.test.ts` | TLA+ models of card, form and cache state, checked with `@0no-co/react-tla` (no browser) |
-| `react-tla/findings.test.ts` | Bugs those models found, marked `test.fail` until fixed |
+| `react-tla/findings.test.ts` | Regressions for the bugs those models found, plus other overlapping writes |
 | `fixtures.ts` | The `test` export every spec imports (clamps the mobile viewport) |
 | `fixtures/` | Server-side seed + reset routines, loaded by the dev server |
 | `helpers/` | Test-side helpers: `resetDb`, seed request wrappers, hydration waits |

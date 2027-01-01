@@ -72,7 +72,6 @@ export function CardDescription() {
   function saveDescription() {
     updateCard({
       cardId,
-      cardTitle: data?.cardTitle ?? '',
       cardDescription: draft ?? description,
       listId: data?.listId ?? '',
     });

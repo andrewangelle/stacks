@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
 import {
   useGetListById,
@@ -13,7 +13,7 @@ export function useMoveListSelectOptions({ listId }: { listId: string }) {
   const [selectedBoardId, setSelectedBoardId] = useState(
     currentList?.boardId ?? sourceBoardId,
   );
-  const [selectedPosition, setSelectedPosition] = useState(-1);
+  const [chosenPosition, setChosenPosition] = useState<number | null>(null);
   const { data: lists, isLoading: isListsLoading } = useGetListsByBoardId({
     boardId: selectedBoardId,
   });
@@ -28,22 +28,25 @@ export function useMoveListSelectOptions({ listId }: { listId: string }) {
   // board adds one slot for the incoming list.
   const positions = isSameBoard ? listCount : listCount + 1;
 
-  useEffect(() => {
-    if (selectedPosition === -1 && currentList) {
-      setSelectedPosition(isSameBoard ? currentList.position + 1 : 1);
-    }
-  }, [isSameBoard, currentList, selectedPosition]);
+  const currentIndex = lists?.findIndex((list) => list.id === listId) ?? -1;
+  const selectedPosition =
+    chosenPosition ?? (isSameBoard ? currentIndex + 1 : 1);
+
+  function chooseBoard(boardId: string) {
+    setSelectedBoardId(boardId);
+    setChosenPosition(null);
+  }
 
   return {
     isListsLoading,
     sourceBoardId,
     selectedBoardId,
     currentBoardId: currentList?.boardId,
-    currentPosition: currentList?.position,
+    currentPosition: currentIndex,
     isSameBoard,
     positions,
     selectedPosition,
-    setSelectedBoardId,
-    setSelectedPosition,
+    setSelectedBoardId: chooseBoard,
+    setSelectedPosition: setChosenPosition,
   };
 }

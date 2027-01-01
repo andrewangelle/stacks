@@ -4,7 +4,7 @@ import type { BoardBackground } from '~/components/Boards/Boards.styled';
 import { ChangeBoardBackgroundChoice } from '~/components/Nav/BoardMenu/BoardMenu.styled';
 import { useBoardBackgroundColor } from '~/hooks/useBoardBackgroundColor';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
-import { useGetBoard, useUpdateBoard } from '~/services/boards/boards.query';
+import { useUpdateBoard } from '~/services/boards/boards.query';
 import { Center, Flex } from '~/styles/Page.styled';
 
 const backgroundChoices: BoardBackground[] = [
@@ -17,7 +17,6 @@ const backgroundChoices: BoardBackground[] = [
 
 export function ChangeBoardBackground() {
   const currentBoardId = useCurrentBoardId();
-  const board = useGetBoard();
   const currentColor = useBoardBackgroundColor();
   const updateBoard = useUpdateBoard();
   const router = useRouter();
@@ -25,7 +24,6 @@ export function ChangeBoardBackground() {
   function onColorChange(color: BoardBackground) {
     updateBoard({
       boardId: currentBoardId,
-      boardTitle: board.data?.boardTitle ?? '',
       boardColor: color,
     });
     router.invalidate();

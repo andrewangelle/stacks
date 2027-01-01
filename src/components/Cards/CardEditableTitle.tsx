@@ -32,7 +32,6 @@ export function CardEditableTitle() {
 
     if (editedTitle !== card?.cardTitle) {
       updateCard({
-        cardDescription: card?.cardDescription ?? '',
         cardTitle: editedTitle,
         cardId: id,
         listId: card?.listId ?? '',

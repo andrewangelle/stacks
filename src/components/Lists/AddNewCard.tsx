@@ -17,14 +17,19 @@ export function AddNewCard() {
   const listId = useListId();
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [newCardTitle, setNewCardTitle] = useState('');
-  const {
-    mutate: createCard,
-    isSuccess,
-    data: response,
-    reset,
-  } = useCreateCard();
   const createActivity = useCreateActivity();
   const boardId = useCurrentBoardId();
+  const { mutate: createCard } = useCreateCard({
+    onCreated(newCard) {
+      createActivity({
+        boardId,
+        cardId: newCard.id,
+        listId: newCard.listId,
+        type: 'feed',
+        content: 'added this card',
+      });
+    },
+  });
   const footerRef = useRef<HTMLDivElement | null>(null);
 
   function onCardCreate() {
@@ -35,19 +40,6 @@ export function AddNewCard() {
     setIsAddingCard(false);
     setNewCardTitle('');
   }
-
-  useEffect(() => {
-    if (isSuccess) {
-      createActivity({
-        boardId,
-        cardId: response?.id,
-        listId: response?.listId,
-        type: 'feed',
-        content: 'added this card',
-      });
-      reset();
-    }
-  }, [isSuccess, response, boardId, createActivity, reset]);
 
   useEffect(() => {
     const list = footerRef.current?.parentElement;

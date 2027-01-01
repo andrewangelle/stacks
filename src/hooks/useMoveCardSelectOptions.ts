@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useCurrentBoardId } from '~/hooks/useCurrentBoardId';
-import { useGetCardById } from '~/services/cards/cards.query';
 import {
   useGetListByCardId,
   useGetListsByBoardId,
@@ -10,12 +9,15 @@ export function useMoveCardSelectOptions({ cardId }: { cardId: string }) {
   const { data: currentList } = useGetListByCardId({ id: cardId });
   const [selectedBoardId, setSelectedBoardId] = useState(useCurrentBoardId());
   const [selectedList, setSelectedList] = useState(currentList?.id ?? '');
-  const [selectedPosition, setSelectedPosition] = useState(-1);
+  const [chosenPosition, setChosenPosition] = useState<number | null>(null);
   const { data: lists, isLoading: isListsLoading } = useGetListsByBoardId({
     boardId: selectedBoardId,
   });
-  const { data: currentCard } = useGetCardById({ id: cardId });
-  const isSameList = currentCard?.listId === selectedList;
+  const isSameList = currentList?.id === selectedList;
+  const currentIndex =
+    currentList?.cards.findIndex((card) => card.id === cardId) ?? -1;
+  const selectedPosition =
+    chosenPosition ?? (isSameList ? currentIndex + 1 : 1);
 
   const selectionIsValid = lists?.some((list) => list.id === selectedList);
   const defaultListId =
@@ -23,10 +25,17 @@ export function useMoveCardSelectOptions({ cardId }: { cardId: string }) {
     lists?.find((list) => list.id === currentList?.id)?.id ?? lists?.[0]?.id;
   const selectedListData = lists?.find((list) => list.id === selectedList);
   const listPositions = selectedListData?.cards?.length ?? 0;
-  const positions =
-    selectedListData?.id === currentList?.id
-      ? listPositions
-      : listPositions + 1;
+  const positions = isSameList ? listPositions : listPositions + 1;
+
+  function chooseBoard(boardId: string) {
+    setSelectedBoardId(boardId);
+    setChosenPosition(null);
+  }
+
+  function chooseList(listId: string) {
+    setSelectedList(listId);
+    setChosenPosition(null);
+  }
 
   useEffect(() => {
     // Re-anchor the selection whenever switching boards leaves it pointing at a
@@ -36,12 +45,6 @@ export function useMoveCardSelectOptions({ cardId }: { cardId: string }) {
     }
   }, [defaultListId, selectionIsValid]);
 
-  useEffect(() => {
-    if (selectedPosition === -1 && currentCard) {
-      setSelectedPosition(isSameList ? currentCard.position + 1 : 1);
-    }
-  }, [isSameList, currentCard, selectedPosition]);
-
   return {
     isListsLoading,
     selectedBoardId,
@@ -50,9 +53,11 @@ export function useMoveCardSelectOptions({ cardId }: { cardId: string }) {
     selectedList,
     selectionIsValid,
     positions,
+    currentIndex,
+    isSameList,
     selectedPosition,
-    setSelectedList,
-    setSelectedBoardId,
-    setSelectedPosition,
+    setSelectedList: chooseList,
+    setSelectedBoardId: chooseBoard,
+    setSelectedPosition: setChosenPosition,
   };
 }

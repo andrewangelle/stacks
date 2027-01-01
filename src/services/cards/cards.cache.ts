@@ -1,41 +1,38 @@
 import {
+  type BoardsPatch,
   findCard,
   findList,
   getBoardsCache,
   patchListCards,
-  restoreBoardsCache,
-  setBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import {
   moveCard as moveCardServer,
   reorderCards as reorderCardsServer,
 } from '~/services/cards/cards.functions';
+import type { MoveCardArgs } from '~/services/cards/cards.schemas';
+import { idsAfterMove, insertOnce, orderByIds } from '~/utils/ordering';
 
 export function reorderCardsByIndex(
   listId: string,
   fromIndex: number,
   toIndex: number,
 ) {
-  const snapshot = getBoardsCache();
-
-  patchListCards(listId, (cards) => {
-    const next = [...cards];
-    next.splice(toIndex, 0, next.splice(fromIndex, 1)[0]);
-    return next;
-  });
-
   const boards = getBoardsCache();
-  const orderedIds = boards
-    ? (findList(boards, listId)?.cards.map((card) => card.id) ?? [])
-    : [];
+  const cards = boards ? (findList(boards, listId)?.cards ?? []) : [];
 
-  if (orderedIds.length === 0) {
+  if (cards.length === 0) {
     return;
   }
 
-  reorderCardsServer({ data: { listId, orderedIds } }).catch(() => {
-    restoreBoardsCache(snapshot);
-  });
+  const orderedIds = idsAfterMove(cards, fromIndex, toIndex);
+  const write = writeOptimistically(
+    patchListCards(listId, (current) => orderByIds(current, orderedIds)),
+  );
+
+  reorderCardsServer({ data: { listId, orderedIds } })
+    .then(() => write.commit())
+    .catch(() => write.rollback());
 }
 
 /**
@@ -43,50 +40,50 @@ export function reorderCardsByIndex(
  * the same board. Called only after afterCrossContainerDrop has reverted the
  * DOM — do not call directly from dragEnd without that sequence.
  */
-export function moveCardToNewList({
-  cardId,
-  sourceListId,
-  targetListId,
-  targetIndex,
-}: {
-  cardId: string;
-  sourceListId: string;
-  targetListId: string;
-  targetIndex: number;
-}) {
-  const snapshot = getBoardsCache();
-  const movedCard = snapshot ? findCard(snapshot, cardId) : undefined;
+export function moveCardToNewList(move: MoveCardArgs) {
+  const boards = getBoardsCache();
 
-  if (!movedCard) {
+  if (!boards || !findCard(boards, move.cardId)) {
     return;
   }
 
-  setBoardsCache((current) =>
-    current.map((board) => ({
+  const write = writeOptimistically(patchCardPosition(move));
+
+  moveCardServer({ data: move })
+    .then(() => write.commit())
+    .catch(() => write.rollback());
+}
+
+function patchCardPosition({
+  cardId,
+  targetListId,
+  targetIndex,
+}: MoveCardArgs): BoardsPatch {
+  return (boards) => {
+    const movedCard = findCard(boards, cardId);
+
+    if (!movedCard || !findList(boards, targetListId)) {
+      return boards;
+    }
+
+    return boards.map((board) => ({
       ...board,
       lists: board.lists.map((list) => {
-        if (list.id === sourceListId) {
-          return {
-            ...list,
-            cards: list.cards.filter((card) => card.id !== cardId),
-          };
+        const withoutMoved = list.cards.filter((card) => card.id !== cardId);
+
+        if (list.id !== targetListId) {
+          return { ...list, cards: withoutMoved };
         }
 
-        if (list.id === targetListId) {
-          const next = [...list.cards];
-          const index = Math.min(Math.max(targetIndex, 0), next.length);
-          next.splice(index, 0, { ...movedCard, listId: targetListId });
-          return { ...list, cards: next };
-        }
-
-        return list;
+        return {
+          ...list,
+          cards: insertOnce(
+            withoutMoved,
+            { ...movedCard, listId: targetListId },
+            targetIndex,
+          ),
+        };
       }),
-    })),
-  );
-
-  moveCardServer({
-    data: { cardId, sourceListId, targetListId, targetIndex },
-  }).catch(() => {
-    restoreBoardsCache(snapshot);
-  });
+    }));
+  };
 }

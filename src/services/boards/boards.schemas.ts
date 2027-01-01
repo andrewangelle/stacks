@@ -11,8 +11,8 @@ export const GetBoardByIdSchema = z.object({
 
 export const UpdateBoardSchema = z.object({
   boardId: z.string(),
-  boardTitle: z.string(),
-  boardColor: z.string(),
+  boardTitle: z.string().optional(),
+  boardColor: z.string().optional(),
 });
 
 export const DeleteBoardSchema = z.object({

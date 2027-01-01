@@ -30,9 +30,7 @@ export function CardTitleDetailsChecklist({
   onCompleteAllItems = () => null,
 }: CardTitleDetailsChecklistProps) {
   const { data: checklist } = useGetChecklist({ checklistId });
-  const { mutate: updateItem } = useUpdateChecklistItem({
-    checklistId,
-  });
+  const { mutate: updateItem } = useUpdateChecklistItem();
   const createActivity = useCreateActivity();
   const boardId = useCurrentBoardId();
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -60,7 +58,6 @@ export function CardTitleDetailsChecklist({
 
       updateItem({
         itemId,
-        label,
         isCompleted: true,
       });
 

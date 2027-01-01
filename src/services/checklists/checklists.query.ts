@@ -3,11 +3,11 @@ import {
   type BoardsPayload,
   findCard,
   findChecklist,
-  getBoardsCache,
   patchCard,
   patchCardChecklists,
   patchChecklist,
-  restoreBoardsCache,
+  setBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import { boardsQueryOptions } from '~/services/boards/boards.query';
 import { setCardChecklistExpanded } from '~/services/cards/cards.functions';
@@ -25,6 +25,7 @@ import type {
   GetChecklistsArgs,
   UpdateChecklistArgs,
 } from '~/services/checklists/checklists.schemas';
+import { insertOnce } from '~/utils/ordering';
 
 const emptyChecklistView = toCardChecklistView({
   isChecklistsExpanded: false,
@@ -67,10 +68,11 @@ export function useCreateChecklist() {
     },
 
     onSuccess(result, variables) {
-      patchCardChecklists(variables.cardId, (checklists) => [
-        ...checklists,
-        { ...result, items: [] },
-      ]);
+      setBoardsCache(
+        patchCardChecklists(variables.cardId, (checklists) =>
+          insertOnce(checklists, { ...result, items: [] }),
+        ),
+      );
     },
   });
 
@@ -86,9 +88,11 @@ export function useDeleteChecklist() {
     },
 
     onSuccess(_result, variables) {
-      patchCardChecklists(variables.cardId, (checklists) =>
-        checklists.filter(
-          (checklist) => checklist.id !== variables.checklistId,
+      setBoardsCache(
+        patchCardChecklists(variables.cardId, (checklists) =>
+          checklists.filter(
+            (checklist) => checklist.id !== variables.checklistId,
+          ),
         ),
       );
     },
@@ -106,21 +110,23 @@ export function useUpdateChecklist() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchChecklist(variables.checklistId, (checklist) => ({
-        ...checklist,
-        checklistTitle: variables.checklistTitle ?? checklist.checklistTitle,
-        hideCheckedItems:
-          variables.hideCheckedItems ?? checklist.hideCheckedItems,
-        isExpanded: variables.isExpanded ?? checklist.isExpanded,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchChecklist(variables.checklistId, (checklist) => ({
+          ...checklist,
+          checklistTitle: variables.checklistTitle ?? checklist.checklistTitle,
+          hideCheckedItems:
+            variables.hideCheckedItems ?? checklist.hideCheckedItems,
+          isExpanded: variables.isExpanded ?? checklist.isExpanded,
+        })),
+      );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 }
@@ -156,22 +162,25 @@ export function useSetCardChecklistExpanded() {
       return setCardChecklistExpanded({ data });
     },
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchCard(variables.cardId, (card) => ({
-        ...card,
-        isChecklistsExpanded:
-          variables.isChecklistsExpanded ?? card.isChecklistsExpanded,
-        expandedChecklistId:
-          variables.expandedChecklistId !== undefined
-            ? variables.expandedChecklistId
-            : card.expandedChecklistId,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchCard(variables.cardId, (card) => ({
+          ...card,
+          isChecklistsExpanded:
+            variables.isChecklistsExpanded ?? card.isChecklistsExpanded,
+          expandedChecklistId:
+            variables.expandedChecklistId !== undefined
+              ? variables.expandedChecklistId
+              : card.expandedChecklistId,
+        })),
+      );
     },
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 }

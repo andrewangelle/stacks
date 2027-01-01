@@ -10,10 +10,9 @@ import {
   activitiesQueryKey,
   findActivity,
   flattenActivities,
-  getActivitiesCache,
   patchActivities,
   prependActivity,
-  restoreActivitiesCache,
+  restoreActivity,
   selectFirstActivity,
 } from '~/services/activity/activity.cache';
 import {
@@ -32,10 +31,10 @@ import type {
 import {
   type BoardsPayload,
   findCard,
-  getBoardsCache,
   patchCard,
   patchCardCommentsCount,
-  restoreBoardsCache,
+  setBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import { boardsQueryOptions } from '~/services/boards/boards.query';
 import { setCardActivityDetails } from '~/services/cards/cards.functions';
@@ -142,18 +141,20 @@ export function useSetShowActivityDetails() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchCard(variables.cardId, (card) => ({
-        ...card,
-        showActivityDetails: variables.showActivityDetails,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchCard(variables.cardId, (card) => ({
+          ...card,
+          showActivityDetails: variables.showActivityDetails,
+        })),
+      );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
@@ -170,7 +171,7 @@ export function useCreateActivity() {
       prependActivity(variables.cardId, result);
 
       if (result.type === 'comment') {
-        patchCardCommentsCount(variables.cardId, 1);
+        setBoardsCache(patchCardCommentsCount(variables.cardId, 1));
       }
     },
   });
@@ -187,7 +188,7 @@ export function useUpdateActivity() {
     },
 
     onMutate(variables) {
-      const snapshot = getActivitiesCache(variables.cardId);
+      const previous = findActivity(variables.cardId, variables.activityId);
 
       patchActivities(variables.cardId, (activities) =>
         activities.map((item) =>
@@ -197,11 +198,21 @@ export function useUpdateActivity() {
         ),
       );
 
-      return { snapshot };
+      return { previous };
     },
 
     onError(_error, variables, context) {
-      restoreActivitiesCache(variables.cardId, context?.snapshot);
+      const previous = context?.previous;
+
+      if (previous) {
+        patchActivities(variables.cardId, (activities) =>
+          activities.map((item) =>
+            item.id === previous.id && item.content === variables.content
+              ? { ...item, content: previous.content }
+              : item,
+          ),
+        );
+      }
     },
   });
 
@@ -215,24 +226,30 @@ export function useDeleteActivity() {
     },
 
     onMutate(variables) {
-      const snapshot = getActivitiesCache(variables.cardId);
-      const boardsSnapshot = getBoardsCache();
       const deleted = findActivity(variables.cardId, variables.activityId);
 
       patchActivities(variables.cardId, (activities) =>
         activities.filter((item) => item.id !== variables.activityId),
       );
 
-      if (deleted?.type === 'comment') {
-        patchCardCommentsCount(variables.cardId, -1);
-      }
+      const countWrite =
+        deleted?.type === 'comment'
+          ? writeOptimistically(patchCardCommentsCount(variables.cardId, -1))
+          : undefined;
 
-      return { snapshot, boardsSnapshot };
+      return { deleted, countWrite };
+    },
+
+    onSuccess(_result, _variables, { countWrite }) {
+      countWrite?.commit();
     },
 
     onError(_error, variables, context) {
-      restoreActivitiesCache(variables.cardId, context?.snapshot);
-      restoreBoardsCache(context?.boardsSnapshot);
+      if (context?.deleted) {
+        restoreActivity(variables.cardId, context.deleted);
+      }
+
+      context?.countWrite?.rollback();
     },
   });
 

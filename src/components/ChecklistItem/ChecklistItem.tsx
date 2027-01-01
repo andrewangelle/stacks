@@ -35,7 +35,7 @@ export function ChecklistItem({
     itemId: id,
     checklistId,
   });
-  const { mutate: updateItem } = useUpdateChecklistItem({ checklistId });
+  const { mutate: updateItem } = useUpdateChecklistItem();
   const [isEditingLabel, setIsEditingLabel] = useState(false);
   const [isHovering, setHovering] = useState(false);
   const createActivity = useCreateActivity();
@@ -51,7 +51,6 @@ export function ChecklistItem({
     if (checklistItem) {
       updateItem({
         itemId: id,
-        label: checklistItem.label,
         isCompleted: !checklistItem.isCompleted,
       });
 

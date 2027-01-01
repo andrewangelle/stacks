@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import { queryClient } from '~/query';
 import type { getBoards } from '~/services/boards/boards.functions';
 
@@ -6,6 +7,12 @@ import type { getBoards } from '~/services/boards/boards.functions';
  * single joined query in boards.server.ts. Every read hook selects its slice
  * out of this tree (see the *.query.ts files), and every mutation patches the
  * tree through the helpers below, so there are no copies to fall out of sync.
+ *
+ * While writes are in flight, the tree on screen is `pending` applied over
+ * `confirmed`, the last tree the server agreed to. A failed write is dropped
+ * from `pending` and the rest are replayed, so it takes nothing else with it.
+ * Patches therefore run more than once, on trees that may have changed: each
+ * has to find its target in the tree it is given.
  *
  * Card activity is the single exception: it is cached per card, because it
  * scales with history rather than with current state. See activity.cache.ts.
@@ -36,12 +43,93 @@ export function invalidateBoardsCache() {
   return queryClient.invalidateQueries({ queryKey: boardsQueryKey });
 }
 
-export function restoreBoardsCache(snapshot: BoardsPayload | undefined) {
-  if (snapshot) {
-    queryClient.setQueryData<BoardsPayload>(boardsQueryKey, snapshot);
-  } else {
-    invalidateBoardsCache();
+export type BoardsPatch = (boards: BoardsPayload) => BoardsPayload;
+
+let confirmed: BoardsPayload | undefined;
+let pending: BoardsPatch[] = [];
+let fetchesLanded = 0;
+
+function showPendingOverConfirmed() {
+  if (confirmed && getBoardsCache()) {
+    queryClient.setQueryData<BoardsPayload>(
+      boardsQueryKey,
+      pending.reduce((boards, patch) => patch(boards), confirmed),
+    );
   }
+}
+
+queryClient.getQueryCache().subscribe((event) => {
+  if (
+    pending.length > 0 &&
+    event.type === 'updated' &&
+    event.action.type === 'success' &&
+    !event.action.manual &&
+    event.query.queryHash === hashKey(boardsQueryKey)
+  ) {
+    confirmed = event.action.data;
+    fetchesLanded += 1;
+    showPendingOverConfirmed();
+  }
+});
+
+/** Show a write before the server confirms it, then settle it either way. */
+export function writeOptimistically(patch: BoardsPatch) {
+  const boards = getBoardsCache();
+
+  if (!boards) {
+    return {
+      commit() {},
+      rollback() {
+        invalidateBoardsCache();
+      },
+    };
+  }
+
+  if (pending.length === 0) {
+    confirmed = boards;
+  }
+
+  const fetchesAtStart = fetchesLanded;
+  pending = [...pending, patch];
+  showPendingOverConfirmed();
+
+  function settle() {
+    pending = pending.filter((candidate) => candidate !== patch);
+  }
+
+  return {
+    commit(saved: BoardsPatch = patch) {
+      settle();
+      confirmed = confirmed && saved(confirmed);
+      showPendingOverConfirmed();
+
+      // An overlapping fetch may have read the server before or after this write.
+      if (
+        fetchesLanded !== fetchesAtStart ||
+        queryClient.isFetching({ queryKey: boardsQueryKey })
+      ) {
+        invalidateBoardsCache();
+      }
+    },
+    rollback() {
+      settle();
+      showPendingOverConfirmed();
+    },
+  };
+}
+
+/** Apply a write the server has already confirmed. */
+export function setBoardsCache(patch: BoardsPatch) {
+  if (pending.length > 0) {
+    confirmed = confirmed && patch(confirmed);
+    showPendingOverConfirmed();
+    return;
+  }
+
+  queryClient.setQueryData<BoardsPayload>(
+    boardsQueryKey,
+    (boards) => boards && patch(boards),
+  );
 }
 
 export function findBoard(boards: BoardsPayload, boardId: string) {
@@ -92,63 +180,84 @@ export function findChecklist(boards: BoardsPayload, checklistId: string) {
   return undefined;
 }
 
+export function findChecklistItem(boards: BoardsPayload, itemId: string) {
+  for (const board of boards) {
+    for (const list of board.lists) {
+      for (const card of list.cards) {
+        for (const checklist of card.checklists) {
+          const item = checklist.items.find(
+            (candidate) => candidate.id === itemId,
+          );
+
+          if (item) {
+            return item;
+          }
+        }
+      }
+    }
+  }
+
+  return undefined;
+}
+
 /**
  * Patchers replace one node and clone the containers on the path to it.
  * setQueryData's structural sharing restores reference identity for branches
  * that end up deep-equal, so selector results stay stable for untouched data.
  */
-export function setBoardsCache(
-  update: (boards: BoardsPayload) => BoardsPayload,
-) {
-  queryClient.setQueryData<BoardsPayload>(boardsQueryKey, (boards) =>
-    boards ? update(boards) : boards,
-  );
-}
-
 export function patchBoard(
   boardId: string,
   patch: (board: BoardPayload) => BoardPayload,
-) {
-  setBoardsCache((boards) =>
+): BoardsPatch {
+  return (boards) =>
     boards.map((board) =>
       boardIdMatches(board, boardId) ? patch(board) : board,
-    ),
-  );
+    );
 }
 
 export function patchBoardLists(
   boardId: string,
   patch: (lists: ListPayload[]) => ListPayload[],
 ) {
-  patchBoard(boardId, (board) => ({ ...board, lists: patch(board.lists) }));
+  return patchBoard(boardId, (board) => ({
+    ...board,
+    lists: patch(board.lists),
+  }));
 }
 
 export function patchList(
   listId: string,
   patch: (list: ListPayload) => ListPayload,
-) {
-  setBoardsCache((boards) =>
+): BoardsPatch {
+  return (boards) =>
     boards.map((board) => ({
       ...board,
       lists: board.lists.map((list) =>
         list.id === listId ? patch(list) : list,
       ),
-    })),
-  );
+    }));
+}
+
+export function removeList(listId: string): BoardsPatch {
+  return (boards) =>
+    boards.map((board) => ({
+      ...board,
+      lists: board.lists.filter((list) => list.id !== listId),
+    }));
 }
 
 export function patchListCards(
   listId: string,
   patch: (cards: CardPayload[]) => CardPayload[],
 ) {
-  patchList(listId, (list) => ({ ...list, cards: patch(list.cards) }));
+  return patchList(listId, (list) => ({ ...list, cards: patch(list.cards) }));
 }
 
 export function patchCard(
   cardId: string,
   patch: (card: CardPayload) => CardPayload,
-) {
-  setBoardsCache((boards) =>
+): BoardsPatch {
+  return (boards) =>
     boards.map((board) => ({
       ...board,
       lists: board.lists.map((list) => ({
@@ -157,15 +266,25 @@ export function patchCard(
           card.id === cardId ? patch(card) : card,
         ),
       })),
-    })),
-  );
+    }));
+}
+
+export function removeCard(cardId: string): BoardsPatch {
+  return (boards) =>
+    boards.map((board) => ({
+      ...board,
+      lists: board.lists.map((list) => ({
+        ...list,
+        cards: list.cards.filter((card) => card.id !== cardId),
+      })),
+    }));
 }
 
 export function patchCardChecklists(
   cardId: string,
   patch: (checklists: ChecklistPayload[]) => ChecklistPayload[],
 ) {
-  patchCard(cardId, (card) => ({
+  return patchCard(cardId, (card) => ({
     ...card,
     checklists: patch(card.checklists),
   }));
@@ -176,7 +295,7 @@ export function patchCardChecklists(
  * The count is the only thing the boards tree knows about activity.
  */
 export function patchCardCommentsCount(cardId: string, delta: number) {
-  patchCard(cardId, (card) => ({
+  return patchCard(cardId, (card) => ({
     ...card,
     activities: {
       comments: Math.max(card.activities.comments + delta, 0),
@@ -184,23 +303,28 @@ export function patchCardCommentsCount(cardId: string, delta: number) {
   }));
 }
 
-export function patchChecklist(
-  checklistId: string,
+function patchEveryChecklist(
   patch: (checklist: ChecklistPayload) => ChecklistPayload,
-) {
-  setBoardsCache((boards) =>
+): BoardsPatch {
+  return (boards) =>
     boards.map((board) => ({
       ...board,
       lists: board.lists.map((list) => ({
         ...list,
         cards: list.cards.map((card) => ({
           ...card,
-          checklists: card.checklists.map((checklist) =>
-            checklist.id === checklistId ? patch(checklist) : checklist,
-          ),
+          checklists: card.checklists.map(patch),
         })),
       })),
-    })),
+    }));
+}
+
+export function patchChecklist(
+  checklistId: string,
+  patch: (checklist: ChecklistPayload) => ChecklistPayload,
+) {
+  return patchEveryChecklist((checklist) =>
+    checklist.id === checklistId ? patch(checklist) : checklist,
   );
 }
 
@@ -208,8 +332,28 @@ export function patchChecklistItems(
   checklistId: string,
   patch: (items: ChecklistItemPayload[]) => ChecklistItemPayload[],
 ) {
-  patchChecklist(checklistId, (checklist) => ({
+  return patchChecklist(checklistId, (checklist) => ({
     ...checklist,
     items: patch(checklist.items),
+  }));
+}
+
+/** Items can move between checklists, so this looks for the item in all of them. */
+export function patchChecklistItem(
+  itemId: string,
+  patch: (item: ChecklistItemPayload) => ChecklistItemPayload,
+) {
+  return patchEveryChecklist((checklist) => ({
+    ...checklist,
+    items: checklist.items.map((item) =>
+      item.id === itemId ? patch(item) : item,
+    ),
+  }));
+}
+
+export function removeChecklistItem(itemId: string) {
+  return patchEveryChecklist((checklist) => ({
+    ...checklist,
+    items: checklist.items.filter((item) => item.id !== itemId),
   }));
 }

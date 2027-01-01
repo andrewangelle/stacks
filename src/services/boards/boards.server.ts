@@ -71,13 +71,20 @@ export function createBoardQuery(data: WithUserId<CreateBoardArgs>) {
 }
 
 export async function updateBoardQuery(data: WithUserId<UpdateBoardArgs>) {
+  const patch: { boardTitle?: string; boardColor?: string } = {};
+
+  if (data.boardTitle !== undefined) {
+    patch.boardTitle = data.boardTitle;
+  }
+
+  if (data.boardColor !== undefined) {
+    patch.boardColor = data.boardColor;
+  }
+
   const board = await db.orm.public.Stack.where({
     id: data.boardId,
     userId: data.userId,
-  }).updateFirst({
-    boardTitle: data.boardTitle,
-    boardColor: data.boardColor,
-  });
+  }).updateFirst(patch);
 
   if (!board) {
     throw new Error('Board Not found');

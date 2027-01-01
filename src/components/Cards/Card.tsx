@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, useEffect, useRef, useState } from 'react';
 import { ActivityPanel } from '~/components/Activity/ActivityPanel';
 import { ActivitySkeleton } from '~/components/Activity/ActivitySkeleton';
 import {
@@ -107,7 +107,7 @@ export function Card({ variant = 'modal' }: CardProps) {
   }, [isRouteLoading]);
 
   const cardBody = (
-    <>
+    <Fragment key={cardId}>
       <CardHeader
         cardId={cardId}
         isNavigating={isRouteLoading && isClosingCard}
@@ -163,7 +163,7 @@ export function Card({ variant = 'modal' }: CardProps) {
           </CardActivityCollapse>
         </ActivityColumn>
       </CardModalBody>
-    </>
+    </Fragment>
   );
 
   if (isPage) {

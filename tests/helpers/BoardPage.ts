@@ -28,6 +28,22 @@ export class BoardPage extends BasePage {
     );
   }
 
+  cardFront(cardTitle: string) {
+    return this.page
+      .getByTestId('DraggableCard')
+      .filter({ hasText: cardTitle });
+  }
+
+  async openCardFrontMenu(cardTitle: string) {
+    const card = this.cardFront(cardTitle);
+    await card.getByTestId('ListCardContainer').hover();
+
+    await this.waitForHydratedAction(
+      () => card.getByTestId('EditCardPopoverTrigger').click(),
+      () => this.page.getByTestId('EditCardPopoverContent').isVisible(),
+    );
+  }
+
   async openEditPopoverMoveSelect(triggerTestId: string) {
     const trigger = this.page.getByTestId(triggerTestId);
     await expect(async () => {

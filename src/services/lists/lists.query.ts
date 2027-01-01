@@ -5,15 +5,16 @@ import {
   type CardPayload,
   findBoard,
   findList,
-  getBoardsCache,
   type ListPayload,
   patchBoardLists,
   patchList,
-  restoreBoardsCache,
+  removeList,
+  setBoardsCache,
+  writeOptimistically,
 } from '~/services/boards/boards.cache';
 import { boardsQueryOptions } from '~/services/boards/boards.query';
 import { toCardChecklistView } from '~/services/checklists/checklists.cache';
-import { moveListInBoardsCache } from '~/services/lists/lists.cache';
+import { patchListPosition } from '~/services/lists/lists.cache';
 import {
   createList,
   deleteList,
@@ -26,6 +27,7 @@ import type {
   MoveListArgs,
   UpdateListArgs,
 } from '~/services/lists/lists.schemas';
+import { insertOnce } from '~/utils/ordering';
 
 /**
  * The shape the board page renders: a list with its card fronts, where
@@ -144,18 +146,20 @@ export function useUpdateList() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchList(variables.listId, (list) => ({
-        ...list,
-        listTitle: variables.listTitle,
-      }));
-
-      return { snapshot };
+      return writeOptimistically(
+        patchList(variables.listId, (list) => ({
+          ...list,
+          listTitle: variables.listTitle,
+        })),
+      );
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
@@ -168,10 +172,11 @@ export function useCreateList() {
       return createList({ data: args });
     },
     onSuccess(result, variables) {
-      patchBoardLists(variables.boardId, (lists) => [
-        ...lists,
-        { ...result, cards: [] },
-      ]);
+      setBoardsCache(
+        patchBoardLists(variables.boardId, (lists) =>
+          insertOnce(lists, { ...result, cards: [] }),
+        ),
+      );
     },
   });
 
@@ -181,8 +186,7 @@ export function useCreateList() {
 /**
  * Move a list to a position on another board or reposition it within its own
  * board. The optimistic patch moves the list inside the boards tree, so neither
- * board refetches (and re-suspends into its loading skeleton); the snapshot
- * restores the tree if the move fails.
+ * board refetches (and re-suspends into its loading skeleton).
  */
 export function useMoveListMutation() {
   return useMutation({
@@ -190,12 +194,15 @@ export function useMoveListMutation() {
       return moveList({ data });
     },
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-      moveListInBoardsCache(variables);
-      return { snapshot };
+      return writeOptimistically(patchListPosition(variables));
     },
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 }
@@ -207,17 +214,15 @@ export function useDeleteList() {
     },
 
     onMutate(variables) {
-      const snapshot = getBoardsCache();
-
-      patchBoardLists(variables.boardId, (lists) =>
-        lists.filter((list) => list.id !== variables.listId),
-      );
-
-      return { snapshot };
+      return writeOptimistically(removeList(variables.listId));
     },
 
-    onError(_error, _variables, context) {
-      restoreBoardsCache(context?.snapshot);
+    onSuccess(_result, _variables, write) {
+      write.commit();
+    },
+
+    onError(_error, _variables, write) {
+      write?.rollback();
     },
   });
 
